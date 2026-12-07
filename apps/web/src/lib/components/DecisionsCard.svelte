@@ -8,6 +8,7 @@
     noteAuthor,
     outcome,
     rolesLine,
+    specsLine,
     when,
     type Decision,
     type DecisionBackend,
@@ -99,7 +100,7 @@
                 <span class="pill">{STATUS_LABELS[app.status]}</span>
               </header>
               <p class="meta">
-                {app.class_name} · {rolesLine(app)}
+                {app.class_name}{#if specsLine(app)} ({specsLine(app)}){/if} · {rolesLine(app)}
                 <span class="muted">· {app.applicant_name} on Discord · applied {when(app.created_at)}</span>
               </p>
               {#if app.why_toads}<blockquote>{app.why_toads}</blockquote>{/if}

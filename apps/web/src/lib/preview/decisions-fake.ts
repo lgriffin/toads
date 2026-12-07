@@ -39,6 +39,8 @@ export function previewDecisions(): DecisionBackend {
       application: applicant(1, 'wed', {
         character_name: 'Mossbeard',
         class_name: 'Shaman',
+        spec: 'Restoration',
+        secondary_spec: 'Elemental',
         role: 'Healer',
         secondary_role: 'Ranged',
         why_toads: 'A friend raids with you and says the pond is a good place to be. Cleared SSC on another server.',
