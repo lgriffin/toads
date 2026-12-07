@@ -532,7 +532,10 @@ consent-gated spotlights, and the public pages (`/` landing, `/story`, `/recruit
 - **Highlights**: raiders submit clips (YouTube, Twitch and Streamable only, loaded on click); global officers review
   them. **Spotlights** need the member's consent before they are published.
 - **Recruitment needs** are set per night by that night's officers (and the global tier) on Officers > Recruitment:
-  the primary specs the night wants, which the homepage shows visitors who pick that night (docs/recruitment.md).
+  the specs the night wants, or a class for any of its specs (Mage), and optionally a dual-spec recruit's second spec of
+  the same class. The homepage shows them to visitors who pick that night (docs/recruitment.md). Applicants can name a
+  primary spec and a dual spec on /recruit; both are optional, and the Toad Bot puts them in the interview room. The
+  dual-spec columns came with migration `0046`, which the one-shot `migrate` service applies before the API starts.
 - Posting to Discord needs both `post_channels` in `config/community.yaml` and `TOADS_POST_TO_CHANNELS=true` on the
   Toad Bot.
 

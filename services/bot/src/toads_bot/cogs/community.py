@@ -127,6 +127,11 @@ def application_embed(payload: dict[str, Any]) -> discord.Embed:
     embed = discord.Embed(title=f"Application: {payload['character_name']}"[:256], colour=EMBED_COLOUR)
     embed.add_field(name="Class", value=str(payload.get("class_name") or "?")[:1024], inline=True)
     embed.add_field(name="Roles", value=roles[:1024], inline=True)
+    if payload.get("spec"):
+        specs = str(payload["spec"])
+        if payload.get("secondary_spec"):
+            specs += f", dual spec {payload['secondary_spec']}"
+        embed.add_field(name="Specs", value=specs[:1024], inline=True)
     embed.add_field(name="Why Toads?", value=str(payload.get("why_toads") or "Not answered")[:1024], inline=False)
     embed.set_footer(text=f"Toads Hub application {payload['application_id']}")
     return embed

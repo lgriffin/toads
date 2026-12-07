@@ -126,6 +126,8 @@ class Application(BaseModel):
     character_name: str
     class_name: str
     spec: str
+    # A second spec they would also play (dual spec); empty when they named none.
+    secondary_spec: str = ""
     role: Role
     secondary_role: Role | None = None
     why_toads: str = ""
@@ -152,8 +154,11 @@ class ApplicationCreate(BaseModel):
     role: Role
     secondary_role: Role | None = None
     why_toads: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
-    # Optional extras the recruit page no longer asks for; older clients and officers' notes still use them.
+    # The spec they raid as and, for a dual-spec player, the second spec they would also play: both optional, and
+    # each must be a spec of their class.
     spec: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+    secondary_spec: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+    # Optional extras the recruit page no longer asks for; older clients and officers' notes still use them.
     raid_days: list[DayId] = Field(default_factory=list, max_length=7)
     experience: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
     availability: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
@@ -221,21 +226,28 @@ class Priority(enum.StrEnum):
 
 
 class RecruitmentNeed(BaseModel):
+    """One need as the homepage shows it. An empty spec is any spec of the class; role is None for a class whose specs
+    fill more than one role (any spec of Druid). secondary_spec is a dual-spec recruit's second spec, same class."""
+
     model_config = ConfigDict(extra="forbid")
 
     class_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
-    spec: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
-    role: Role
+    spec: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
+    role: Role | None
     priority: Priority
     raid_days: list[DayId] = Field(default_factory=list, max_length=7)
+    secondary_spec: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)] | None = None
 
 
 class NeedPick(BaseModel):
-    """One spec a night's officers are recruiting, by the comp catalogue's spec id ("shaman-restoration")."""
+    """One need a night's officers are recruiting: the comp catalogue's spec id ("shaman-restoration"), or a class id
+    ("mage") for any spec of that class. secondary_spec_id makes it a dual-spec recruit: a second spec of the same class
+    that the officers also want them to play."""
 
     model_config = ConfigDict(extra="forbid")
 
-    spec_id: Annotated[str, StringConstraints(pattern=r"^[a-z]+-[a-z-]+$", max_length=40)]
+    spec_id: Annotated[str, StringConstraints(pattern=r"^[a-z]+(-[a-z-]+)?$", max_length=40)]
+    secondary_spec_id: Annotated[str, StringConstraints(pattern=r"^[a-z]+-[a-z-]+$", max_length=40)] | None = None
     priority: Priority = Priority.MEDIUM
 
 
@@ -248,11 +260,14 @@ class NightNeedsIn(BaseModel):
 
 
 class NightNeed(BaseModel):
+    # A spec id, or the class id when any spec of the class will do (spec is then empty).
     spec_id: str
     class_name: str
     spec: str
-    role: Role
+    role: Role | None
     priority: Priority
+    secondary_spec_id: str | None = None
+    secondary_spec: str | None = None
 
 
 class NightNeeds(BaseModel):

@@ -7,6 +7,7 @@ import {
   noteAuthor,
   outcome,
   rolesLine,
+  specsLine,
   type DecisionApplication
 } from './decisions';
 import { previewDecisions } from './preview/decisions-fake';
@@ -43,6 +44,9 @@ describe('decisions panel', () => {
   it('reads roles, authors and outcomes in words', () => {
     expect(rolesLine(app)).toBe('Healer, then Ranged');
     expect(rolesLine({ ...app, secondary_role: null })).toBe('Healer');
+    expect(specsLine({ ...app, spec: 'Holy', secondary_spec: 'Retribution' })).toBe('Holy, dual spec Retribution');
+    expect(specsLine({ ...app, spec: 'Holy', secondary_spec: '' })).toBe('Holy');
+    expect(specsLine({ ...app, spec: '' })).toBe('');
     expect(noteAuthor({ id: 1, application_id: 7, author_name: null, body: '', at: '' })).toBe('Toad Bot');
     expect(noteAuthor({ id: 1, application_id: 7, author_name: 'Hadur', body: '', at: '' })).toBe('Hadur');
     expect([outcome('accepted'), outcome('declined'), outcome('withdrawn')]).toEqual([

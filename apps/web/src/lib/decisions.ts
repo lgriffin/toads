@@ -15,6 +15,9 @@ export interface DecisionApplication {
   applicant_name: string;
   character_name: string;
   class_name: string;
+  /** The spec they named and, for a dual-spec player, their second spec; empty when they named none. */
+  spec?: string;
+  secondary_spec?: string;
   role: Role;
   secondary_role: Role | null;
   why_toads: string;
@@ -80,6 +83,12 @@ export function hubDecisions(f: Fetch = fetch): DecisionBackend {
 /** "Healer, then Ranged". */
 export function rolesLine(app: DecisionApplication): string {
   return app.secondary_role ? `${app.role}, then ${app.secondary_role}` : app.role;
+}
+
+/** "Holy, dual spec Retribution"; empty when they named no spec. */
+export function specsLine(app: DecisionApplication): string {
+  if (!app.spec) return '';
+  return app.secondary_spec ? `${app.spec}, dual spec ${app.secondary_spec}` : app.spec;
 }
 
 /** Who wrote a note, in words. */

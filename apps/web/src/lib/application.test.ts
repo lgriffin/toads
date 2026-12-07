@@ -6,6 +6,7 @@ import {
   nightsList,
   rolesForClass,
   roomState,
+  specsForClass,
   toApiBody,
   validateApplication,
   type ApplicationInput
@@ -134,10 +135,37 @@ describe('toApiBody', () => {
       class_name: 'Shaman',
       role: 'Melee',
       secondary_role: null,
+      spec: '',
+      secondary_spec: '',
       why_toads: 'Friends.',
       raid_days: ['sun']
     });
     expect(toApiBody({ ...good, raidDay: '' }).raid_days).toEqual([]);
+  });
+
+  it('sends a primary spec and a dual spec, and no dual spec without a primary', () => {
+    const body = toApiBody({ ...good, primarySpec: 'Restoration', secondarySpec: 'Elemental' });
+    expect([body.spec, body.secondary_spec]).toEqual(['Restoration', 'Elemental']);
+    expect(toApiBody({ ...good, primarySpec: '', secondarySpec: 'Elemental' }).secondary_spec).toBe('');
+  });
+});
+
+describe('specs on the recruit form', () => {
+  it('offers the hub catalogue’s specs of the class, Guardian apart from Feral', () => {
+    expect(specsForClass('Druid')).toEqual(['Balance', 'Feral', 'Guardian', 'Restoration']);
+    expect(specsForClass('Nope')).toEqual([]);
+  });
+
+  it('takes no specs, or specs of the class with a dual spec that differs from the primary', () => {
+    expect(validateApplication({ ...good, primarySpec: 'Restoration', secondarySpec: 'Enhancement' })).toEqual({});
+    expect(validateApplication({ ...good, primarySpec: 'Fire' }).primarySpec).toMatch(/spec of your class/);
+    expect(validateApplication({ ...good, secondarySpec: 'Elemental' }).secondarySpec).toMatch(/primary spec first/);
+    expect(
+      validateApplication({ ...good, primarySpec: 'Elemental', secondarySpec: 'Elemental' }).secondarySpec
+    ).toMatch(/different spec/);
+    expect(validateApplication({ ...good, primarySpec: 'Elemental', secondarySpec: 'Frost' }).secondarySpec).toMatch(
+      /spec of your class/
+    );
   });
 });
 

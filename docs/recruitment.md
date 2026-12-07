@@ -4,14 +4,18 @@ Applicants pick the night they want to raid (Wednesday, Thursday or Sunday) on t
 are the raid days in `config/raid_days.yaml`, so a new night shows up once it is configured, with no code change. Each night's
 officers choose that night's interview panel from the members of the Toads Discord on **Officers > Recruitment**
 (`/officers/recruitment`). When someone applies for Sunday, the Toad Bot opens their private interview room straight
-away with the applicant, the Sunday panel and the bot in it, and posts their answers there.
+away with the applicant, the Sunday panel and the bot in it, and posts their answers there. Applicants can also name a
+primary spec and a dual spec (a second spec of their class they would also play); both are optional, must be specs of
+their class from the comp catalogue, and show in the room's answers.
 
 ## Recruitment needs
 
 The homepage's **Recruitment** section (above the fastest clears; the hero's "Join us" button scrolls to it) is the
 officers' to run. A visitor picks a night (Wednesday, Thursday
-or Sunday: the nights in `config/raid_days.yaml`) and sees three groups, Tanks, Healers and Damage, with the primary
-specs that night's officers listed, by class. A group with nothing listed for the night shows **Full for now**; a night
+or Sunday: the nights in `config/raid_days.yaml`) and sees three groups, Tanks, Healers and Damage, with the specs
+that night's officers listed, by class. A class listed for any spec reads "Any spec" (Mage under Damage; a Druid, whose
+specs fill every role, under all three groups), and a dual-spec recruit reads "Holy with Retribution dual spec". A
+group with nothing listed for the night shows **Full for now**; a night
 with nothing listed at all says it is full and to apply anyway. Under it the page invites anyone who only wants to be
 social to poke any member of Toads in game for a social invite and come to the pond.
 
@@ -20,6 +24,11 @@ social to poke any member of Toads in game for a social invite and come to the p
   officers get 403.
 - Type to search ("resto sha", "guardian") or pick from the list: the specs are the comp builder's
   (`toads_api/comps/catalog.py`), so a Feral cat and a Guardian bear are separate picks. Each spec is listed once.
+- Type a class name on its own ("mage") or pick "Mage (any spec)" to recruit any spec of the class. A class can be
+  listed beside one of its specs (Mage, and Fire Mage at high priority).
+- Tick **Dual-spec recruit** to name a primary spec and the second spec you want them to play too, of the same class
+  (Holy Paladin with Retribution). A listed spec's dual spec can be changed or cleared on its row. A whole class cannot
+  be a dual-spec recruit: pick its primary spec first.
 - Each spec has a priority. **High** shows as "most wanted" on the homepage; medium and low only order the officers'
   own thinking for now.
 - A change shows on the homepage straight away and is on the audit log as `recruitment.needs` with the raid day.
@@ -124,13 +133,21 @@ cd /opt/toads && sudo -u toads docker compose -f infra/docker-compose.prod.yml l
   are already on it or it is full; 422 if they are not in the server; 503 if Discord does not answer).
 - `DELETE /api/days/{day}/admin/interview-panel/{discord_user_id}`: take someone off (404 if they are not on it).
 
-- `GET /api/public/recruitment`: every night's needs, no login: `[{class_name, spec, role, priority, raid_days}]`,
+- `GET /api/public/recruitment`: every night's needs, no login:
+  `[{class_name, spec, role, priority, raid_days, secondary_spec}]`. `spec` is empty for any spec of the class, `role`
+  is null when the class's specs fill several roles (Druid), and `secondary_spec` names a dual-spec recruit's second
+  spec,
   where `raid_days` is the one night the need is for, in `config/raid_days.yaml` night order and then in the order its
   officers listed them. Rows no night's officers can edit (older guild-wide ones, or a spec the comp catalogue lacks)
   are left out.
-- `GET /api/days/{day}/admin/recruitment-needs`: `{raid_day, needs: [{spec_id, class_name, spec, role, priority}]}`.
-- `PUT /api/days/{day}/admin/recruitment-needs` with `{needs: [{spec_id, priority}]}`: replace the night's list, in
-  that order (422 for an unknown or repeated spec; an empty list says the night is full). Other nights' lists are
+- `GET /api/days/{day}/admin/recruitment-needs`:
+  `{raid_day, needs: [{spec_id, class_name, spec, role, priority, secondary_spec_id, secondary_spec}]}`; `spec_id` is a
+  class id ("mage") for any spec of the class.
+- `PUT /api/days/{day}/admin/recruitment-needs` with `{needs: [{spec_id, secondary_spec_id?, priority}]}`, where
+  `spec_id` is a spec id or a class id: replace the night's list, in that order (422 for an unknown or repeated spec or
+  class, or a `secondary_spec_id` that is not another spec of the same class or comes with a class id; an empty list
+  says the night is full). Class-only needs are stored with an empty `spec` (and an empty `role` when the class fills
+  several), and a dual spec in `secondary_spec` (migration `0046`). Other nights' lists are
   untouched. Needs live in the hub database's `recruitment_needs` table, one row per need with its night in
   `raid_days`. The old guild-wide `PUT /api/admin/recruitment/needs` is gone.
 

@@ -33,6 +33,9 @@ test('the recruit form shows field errors, then opens the interview room', async
   await primary.getByLabel('Healer').check();
   await expect(secondary.getByLabel('Healer')).toBeDisabled(); // not the same role twice
   await secondary.getByLabel('Tank').check();
+  await expect(page.getByLabel('Dual spec')).toBeDisabled(); // a dual spec needs a primary spec first
+  await page.getByLabel('Primary spec').selectOption('Holy');
+  await page.getByLabel('Dual spec').selectOption('Retribution');
   await page.getByRole('group', { name: 'Raid night' }).getByLabel('Sunday').check();
   await page.getByLabel('Why toads?').fill('Healed Kara and Gruul.\nA friend says Sundays are the best nights.');
   await page.getByRole('button', { name: 'Send application' }).click();
@@ -85,10 +88,18 @@ test('a night’s officers pick its recruitment needs', async ({ page }) => {
   await page.goto('officers/recruitment/');
   const wed = page.getByRole('region', { name: 'Wednesday recruitment needs' });
   await expect(wed.getByText('Restoration Shaman', { exact: true })).toBeVisible();
-  await wed.getByLabel('Add a primary spec').fill('holy pal');
+  await expect(wed.getByText('Mage (any spec)', { exact: true })).toBeVisible();
+  await wed.getByLabel('Add a spec or class').fill('holy pal');
   await wed.getByLabel('Priority', { exact: true }).selectOption('high');
+  await wed.getByLabel('Dual-spec recruit').check();
+  await wed.getByLabel('Second spec').selectOption({ label: 'Retribution' });
   await wed.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(wed.getByRole('status')).toContainText('Wednesday is now recruiting Holy Paladin.');
+  await expect(wed.getByRole('status')).toContainText('Wednesday is now recruiting Holy Paladin, dual spec Retribution.');
+  await expect(wed.getByText('Holy Paladin, dual spec Retribution', { exact: true })).toBeVisible();
+  // A class on its own recruits any of its specs.
+  await wed.getByLabel('Add a spec or class').fill('warlock');
+  await wed.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(wed.getByRole('status')).toContainText('Wednesday is now recruiting Warlock (any spec).');
   await wed.getByRole('button', { name: 'Remove Guardian Druid from Wednesday' }).click();
   await expect(wed.getByRole('status')).toContainText('Guardian Druid is off the Wednesday list.');
   // A Wednesday officer has no Sunday list to change.
@@ -117,5 +128,8 @@ test('visitors pick a night on the homepage to see what its officers are recruit
   await expect(recruit.getByRole('region', { name: 'Tanks' })).toContainText('Full for now');
   await recruit.getByRole('radio', { name: 'Sunday' }).check();
   await expect(recruit.getByRole('region', { name: 'Tanks' })).toContainText('Protection');
+  await expect(recruit.getByRole('region', { name: 'Healers' })).toContainText('Holy with Retribution dual spec');
+  await recruit.getByRole('radio', { name: 'Wednesday' }).check();
+  await expect(recruit.getByRole('region', { name: 'Damage' })).toContainText('Any spec');
   await expect(recruit.getByText(/Poke any member of toads in game for a social invite/)).toBeVisible();
 });

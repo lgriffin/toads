@@ -10,7 +10,12 @@
 <ul class="needs">
   {#each sorted as n (`${n.className} ${n.spec} ${n.raidDays.join()}`)}
     <li>
-      <span><strong>{n.spec} {n.className}</strong> <span class="muted">{n.role}</span></span>
+      <span
+        ><strong>{n.spec ? `${n.spec} ${n.className}` : `${n.className}, any spec`}</strong>{#if n.secondarySpec}<span
+            class="muted"> with {n.secondarySpec} dual spec</span
+          >{/if}
+        <span class="muted">{n.role ?? 'Any role'}</span></span
+      >
       <span class="right">
         <span class="muted small">{n.raidDays.length ? n.raidDays.map((d) => raidNight(d)?.name ?? d).join(' & ') : 'Any night'}</span>
         <span class="pill prio-{n.priority}">{n.priority} priority</span>

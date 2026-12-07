@@ -73,6 +73,9 @@ nights' members. Global officers also see members on no raid night.
 **Officers > Recruitment** has a card for each night you run.
 
 - **Needs:** the specs your night wants, each with a priority. Search ("resto sha", "guardian") or pick from the list.
+  Type just a class ("mage") when any of its specs will do. Tick **Dual-spec recruit** to name the primary spec and the
+  second spec you want them to play too, such as Holy Paladin with Retribution; you can change a listed spec's dual
+  spec on its row.
   **High** shows as "most wanted" on the homepage. Changes show on the homepage and the Recruit page straight away. An
   empty list says the night is full.
 - **Interview panel:** who from the toads Discord interviews your night's applicants, up to 10 people. They do not need

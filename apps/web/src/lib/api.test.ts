@@ -123,6 +123,8 @@ describe("applications", () => {
       class_name: "Shaman",
       role: "Melee",
       secondary_role: null,
+      spec: "Enhancement",
+      secondary_spec: "",
       why_toads: "Friends.",
       raid_days: ["sun"],
     };

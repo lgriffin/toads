@@ -20,7 +20,8 @@ We raid on three nights, Wednesday, Thursday and Sunday, and each night is its o
 ### Reading the recruitment needs
 
 On the homepage, pick the night you are interested in. Each group (Tanks, Healers, Damage) lists the specs that night's
-officers want, with the most wanted marked. **Full for now** means that group has nothing listed for the night. Strong
+officers want, with the most wanted marked. "Any spec" means any spec of that class will do, and "Holy with
+Retribution dual spec" means the night wants someone who plays both. **Full for now** means that group has nothing listed for the night. Strong
 players of any class are always welcome to apply, even to a full night.
 
 ### Just want to be social?
@@ -37,7 +38,8 @@ Applying takes three steps, and the **Recruit** page walks you through them.
    account to find you in the server. We never see your email or password. If you started the form before logging
    in, your answers are kept in that browser tab while you sign in.
 3. **Answer the questions.** Your character name, your class, the role you want to play and an optional second role,
-   why toads, and which night you want to raid. We ask for no age, email or real name.
+   why toads, and which night you want to raid. You can also name your primary spec and, if you play two, your dual
+   spec; both are optional. We ask for no age, email or real name.
 
 The "What we need right now" card beside the form lists the same needs as the homepage, with the night each is for.
 

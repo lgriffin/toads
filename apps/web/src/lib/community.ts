@@ -63,10 +63,14 @@ export type NeedPriority = 'high' | 'medium' | 'low';
 
 export interface RecruitmentNeed {
   className: string;
+  /** Empty: any spec of the class. */
   spec: string;
-  role: Role;
+  /** Null: any spec of a class whose specs fill several roles (Druid). */
+  role: Role | null;
   priority: NeedPriority;
   raidDays: RaidDay[];
+  /** A dual-spec recruit's second spec, of the same class. */
+  secondarySpec?: string | null;
 }
 
 export type HighlightStatus = 'submitted' | 'published' | 'rejected';

@@ -3,7 +3,23 @@ import { ApiError } from './api';
 import { SPECS } from './comp';
 import type { RecruitmentNeed } from './community';
 import { previewNeeds, previewPublicNeeds } from './preview/needs-fake';
-import { findSpec, hubNeeds, needsError, nightGroups, nightSummary, picksOf, specLabel, specsLeft } from './recruiting';
+import {
+  choiceLabel,
+  choicesLeft,
+  dualSpecsFor,
+  findChoice,
+  findSpec,
+  hubNeeds,
+  needLabel,
+  needRoles,
+  needsError,
+  nightGroups,
+  nightSummary,
+  picksOf,
+  specLabel,
+  specText,
+  specsLeft
+} from './recruiting';
 
 const need = (over: Partial<RecruitmentNeed>): RecruitmentNeed => ({
   className: 'Shaman',
@@ -54,6 +70,49 @@ describe('the homepage groups', () => {
   });
 });
 
+describe('class-only and dual-spec needs on the homepage', () => {
+  it('puts any spec of a one-role class under its role, and of a mixed class under every role it fills', () => {
+    const mage = need({ className: 'Mage', spec: '', role: 'Ranged' });
+    const druid = need({ className: 'Druid', spec: '', role: null });
+    expect(needRoles(mage)).toEqual(['Ranged']);
+    expect(needRoles(druid)).toEqual(['Tank', 'Healer', 'Melee', 'Ranged']);
+    const groups = nightGroups([mage, druid], 'wed');
+    expect(groups.every((g) => g.open)).toBe(true);
+    expect(groups[0].classes).toEqual([{ name: 'Druid', colour: '#ff7d0a', specs: [{ name: '', priority: 'medium' }] }]);
+    expect(groups[2].classes.map((c) => c.name)).toEqual(['Mage', 'Druid']);
+    expect(specText(groups[2].classes[0].specs[0])).toBe('Any spec');
+  });
+
+  it('shows a dual-spec recruit with its second spec', () => {
+    const [, healers] = nightGroups([need({ className: 'Paladin', spec: 'Holy', secondarySpec: 'Retribution' })], 'wed');
+    expect(healers.classes[0].specs).toEqual([{ name: 'Holy', priority: 'medium', dual: 'Retribution' }]);
+    expect(specText(healers.classes[0].specs[0])).toBe('Holy with Retribution dual spec');
+    expect(needLabel({ class_name: 'Paladin', spec: 'Holy', secondary_spec: 'Retribution' })).toBe(
+      'Holy Paladin, dual spec Retribution'
+    );
+    expect(needLabel({ class_name: 'Mage', spec: '' })).toBe('Mage (any spec)');
+  });
+});
+
+describe('picking a class or a dual spec', () => {
+  it('offers each class before its specs and matches a bare class name to the class', () => {
+    const all = choicesLeft([]);
+    expect(all.slice(0, 2).map(choiceLabel)).toEqual(['Warrior (any spec)', 'Arms Warrior']);
+    expect(findChoice('mage', all)).toMatchObject({ kind: 'class', id: 'mage' });
+    expect(findChoice('Mage (any spec)', all)).toMatchObject({ kind: 'class', id: 'mage' });
+    expect(findChoice('fire mage', all)).toMatchObject({ kind: 'spec', id: 'mage-fire' });
+    expect(findChoice('holy', all)).toBeUndefined();
+    const left = choicesLeft([{ spec_id: 'mage', class_name: 'Mage', spec: '', role: 'Ranged', priority: 'low' }]);
+    expect(findChoice('mage', left)).toBeUndefined();
+    expect(left.some((c) => c.id === 'mage-fire')).toBe(true);
+  });
+
+  it('offers the rest of the class as a dual spec', () => {
+    expect(dualSpecsFor('paladin-holy').map((s) => s.name)).toEqual(['Protection', 'Retribution']);
+    expect(dualSpecsFor('mage')).toEqual([]);
+  });
+});
+
 describe('picking a spec', () => {
   it('matches a full label or a unique start of words', () => {
     expect(findSpec('restoration shaman', SPECS)?.id).toBe('shaman-restoration');
@@ -90,6 +149,21 @@ describe('the hub and the preview', () => {
     const before = await backend.needs('thu');
     const saved = await backend.save('thu', [...picksOf(before.needs), { spec_id: 'paladin-protection', priority: 'high' }]);
     expect(saved.needs.at(-1)).toMatchObject({ class_name: 'Paladin', spec: 'Protection', role: 'Tank' });
+    const more = await backend.save('thu', [
+      ...picksOf(saved.needs),
+      { spec_id: 'druid', priority: 'medium' },
+      { spec_id: 'shaman-restoration', secondary_spec_id: 'shaman-elemental', priority: 'high' }
+    ]);
+    expect(more.needs.slice(-2)).toMatchObject([
+      { spec_id: 'druid', spec: '', role: null },
+      { spec_id: 'shaman-restoration', secondary_spec_id: 'shaman-elemental', secondary_spec: 'Elemental' }
+    ]);
+    await expect(
+      backend.save('thu', [{ spec_id: 'mage', secondary_spec_id: 'mage-fire', priority: 'low' }])
+    ).rejects.toThrow();
+    await expect(
+      backend.save('thu', [{ spec_id: 'mage-fire', secondary_spec_id: 'druid-balance', priority: 'low' }])
+    ).rejects.toThrow();
     expect(nightGroups(previewPublicNeeds(), 'thu')[0].open).toBe(true);
     await expect(backend.save('thu', [{ spec_id: 'mage-fire', priority: 'low' }, { spec_id: 'mage-fire', priority: 'low' }])).rejects.toThrow();
   });

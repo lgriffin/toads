@@ -163,6 +163,7 @@ class SqlCommunityRepository:
                     character_name=app.character_name,
                     class_name=app.class_name,
                     spec=app.spec,
+                    secondary_spec=app.secondary_spec,
                     role=app.role.value,
                     secondary_role=app.secondary_role.value if app.secondary_role else None,
                     why_toads=app.why_toads,
@@ -224,6 +225,7 @@ class SqlCommunityRepository:
                     character_name=r.character_name,
                     class_name=r.class_name,
                     spec=r.spec,
+                    secondary_spec=r.secondary_spec,
                     role=Role(r.role),
                     secondary_role=Role(r.secondary_role) if r.secondary_role else None,
                     why_toads=r.why_toads,
@@ -381,9 +383,10 @@ class SqlCommunityRepository:
                 RecruitmentNeed(
                     class_name=r.class_name,
                     spec=r.spec,
-                    role=Role(r.role),
+                    role=Role(r.role) if r.role else None,
                     priority=Priority(r.priority),
                     raid_days=list(r.raid_days),
+                    secondary_spec=r.secondary_spec,
                 )
                 for r in rows
             ]
@@ -400,9 +403,10 @@ class SqlCommunityRepository:
                 hub_db.RecruitmentNeed(
                     class_name=n.class_name,
                     spec=n.spec,
-                    role=n.role.value,
+                    role=n.role.value if n.role else "",
                     priority=n.priority.value,
                     raid_days=[raid_day],
+                    secondary_spec=n.secondary_spec,
                 )
                 for n in needs
             )

@@ -58,6 +58,8 @@ class Application(Base):
     character_name: Mapped[str] = mapped_column(String(24))
     class_name: Mapped[str] = mapped_column(String(20))
     spec: Mapped[str] = mapped_column(String(30))
+    # A second spec they would also play (dual spec); empty when they named none.
+    secondary_spec: Mapped[str] = mapped_column(String(30), default="", server_default="")
     role: Mapped[str] = mapped_column(String(8))
     secondary_role: Mapped[str | None] = mapped_column(String(8))
     why_toads: Mapped[str] = mapped_column(Text, default="", server_default="")
@@ -100,11 +102,15 @@ class ApplicationNote(Base):
 
 
 class RecruitmentNeed(Base):
+    """One spec or class a raid night is recruiting. An empty spec is any spec of the class, and an empty role a class
+    whose specs fill several roles; secondary_spec is a dual-spec recruit's second spec of the same class."""
+
     __tablename__ = "recruitment_needs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     class_name: Mapped[str] = mapped_column(String(20))
     spec: Mapped[str] = mapped_column(String(30))
+    secondary_spec: Mapped[str | None] = mapped_column(String(30))
     role: Mapped[str] = mapped_column(String(8))
     priority: Mapped[str] = mapped_column(String(8))
     raid_days: Mapped[list[str]] = mapped_column(JSON, default=list)

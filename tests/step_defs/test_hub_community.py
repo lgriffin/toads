@@ -45,7 +45,7 @@ from toads_api.community.schemas import (
     SpotlightCreate,
     Visibility,
 )
-from toads_api.community.service import CommunityService, Conflict, Forbidden, NotFound
+from toads_api.community.service import CommunityService, Conflict, Forbidden, Invalid, NotFound
 from toads_api.rbac import Principal
 from toads_bot.cogs.community import NO_PINGS, Community
 
@@ -389,13 +389,14 @@ def day_31(world: World) -> None:
 
 
 @then(
-    "the application asks for character, class, primary role, secondary role and why Toads, with spec, raid days, "
+    "the application asks for character, class, primary role, secondary role and why Toads, with spec, dual spec, "
+    "raid days, "
     "experience, availability and a Warcraft Logs link as optional extras"
 )
 def form_fields() -> None:
     fields = ApplicationCreate.model_fields
     required = {"character_name", "class_name", "role", "why_toads"}
-    optional = {"secondary_role", "spec", "raid_days", "experience", "availability", "logs_url"}
+    optional = {"secondary_role", "spec", "secondary_spec", "raid_days", "experience", "availability", "logs_url"}
     assert set(fields) == required | optional
     assert {name for name, f in fields.items() if f.is_required()} == required
 
@@ -1120,3 +1121,55 @@ def bad_specs_refused(world: World) -> None:
 @then("Sunday's needs are still empty")
 def sunday_still_empty(world: World) -> None:
     assert _night_needs(world, "sun") == []
+
+
+@when("the Sunday officer lists Mage for any spec and Holy Paladin as a dual-spec recruit with Retribution for Sunday")
+def sunday_lists_class_and_dual(world: World) -> None:
+    body = {"needs": [{"spec_id": "mage"}, {"spec_id": "paladin-holy", "secondary_spec_id": "paladin-retribution"}]}
+    assert world.client("Sunday officer").put("/api/days/sun/admin/recruitment-needs", json=body).status_code == 200
+
+
+@then("a visitor sees Mage with any spec and Holy Paladin with a Retribution dual spec as Sunday's needs")
+def visitor_sees_class_and_dual(world: World) -> None:
+    from conftest import community_client
+
+    public = community_client(world.store).get("/api/public/recruitment").json()
+    sunday = [(n["class_name"], n["spec"], n["role"], n["secondary_spec"]) for n in public if n["raid_days"] == ["sun"]]
+    assert sunday == [("Mage", "", "Ranged", None), ("Paladin", "Holy", "Healer", "Retribution")]
+
+
+@then("a dual spec of another class, or a dual spec for a whole class, is refused for Sunday")
+def bad_dual_specs_refused(world: World) -> None:
+    officer = world.client("Sunday officer")
+    for need in (
+        {"spec_id": "paladin-holy", "secondary_spec_id": "priest-holy"},
+        {"spec_id": "mage", "secondary_spec_id": "mage-fire"},
+    ):
+        assert officer.put("/api/days/sun/admin/recruitment-needs", json={"needs": [need]}).status_code == 422
+    assert [(n.class_name, n.spec) for n in world.store.needs() if n.raid_days == ["sun"]] == [
+        ("Mage", ""),
+        ("Paladin", "Holy"),
+    ]
+
+
+@when("the applicant applies as a Restoration Shaman with an Elemental dual spec")
+def applicant_applies_with_dual_spec(world: World) -> None:
+    app = world.application("wed").model_copy(update={"secondary_spec": "Elemental"})
+    world.app_id = world.store.apply(PRINCIPALS["applicant"].member_id, app).id
+
+
+@then("the application keeps Restoration with an Elemental dual spec")
+def application_keeps_specs(world: World) -> None:
+    [app] = [a for a in world.store.repo.applications() if a.id == world.app_id]
+    assert (app.spec, app.secondary_spec) == ("Restoration", "Elemental")
+    world.store.open_interview_room(world.who("Wednesday officer").member_id, "wed", world.app_id)
+    [job] = [j for j in world.store.pending_jobs() if j.kind is OutboxKind.CREATE_INTERVIEW_ROOM]
+    assert (job.payload["spec"], job.payload["secondary_spec"]) == ("Restoration", "Elemental")
+
+
+@then("a spec of another class, or a dual spec without a primary spec, is refused")
+def bad_applicant_specs_refused(world: World) -> None:
+    base = world.application("wed", name="Bogwalker")
+    for update in ({"spec": "Fire"}, {"spec": "", "secondary_spec": "Elemental"}):
+        with pytest.raises(Invalid):
+            world.store.apply(PRINCIPALS["Wednesday raider"].member_id, base.model_copy(update=update))
