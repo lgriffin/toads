@@ -305,6 +305,17 @@ class CommunityService:
 
     # ------------------------------------------------------------ applications
 
+    @staticmethod
+    def _check_specs(data: ApplicationCreate) -> None:
+        """An applicant's specs are optional; any they give must be their class's, and a dual spec a second one."""
+        if data.secondary_spec and not data.spec:
+            raise Invalid("Pick your primary spec before a dual spec")
+        if data.secondary_spec and data.secondary_spec == data.spec:
+            raise Invalid("Your dual spec must differ from your primary spec")
+        for spec in (data.spec, data.secondary_spec):
+            if spec and recruitment.spec_for(data.class_name, spec) is None:
+                raise Invalid("Pick specs of your own class")
+
     def apply(self, member_id: int, data: ApplicationCreate) -> Application:
         mine = [a for a in self.repo.applications() if a.member_id == member_id]
         if any(a.status in recruitment.OPEN for a in mine):
@@ -319,6 +330,7 @@ class CommunityService:
             raise Invalid("Logs link must be an https link to warcraftlogs.com")
         if data.secondary_role is not None and data.secondary_role == data.role:
             raise Invalid("Your secondary role must differ from your primary role")
+        self._check_specs(data)
         now = self.clock()
         name = self.name_of(member_id)
         app = Application(
@@ -328,6 +340,7 @@ class CommunityService:
             character_name=data.character_name,
             class_name=data.class_name,
             spec=data.spec,
+            secondary_spec=data.secondary_spec,
             role=data.role,
             secondary_role=data.secondary_role,
             why_toads=data.why_toads,
@@ -479,6 +492,8 @@ class CommunityService:
                 "officer_role_ids": [] if interviewers else self.raid_days.officer_role_ids(app.raid_days),
                 "interviewers": interviewers,
                 "class_name": app.class_name,
+                "spec": app.spec,
+                "secondary_spec": app.secondary_spec,
                 "role": app.role.value,
                 "secondary_role": app.secondary_role.value if app.secondary_role else None,
                 "why_toads": app.why_toads,
@@ -817,54 +832,81 @@ class CommunityService:
 
     def needs(self) -> list[RecruitmentNeed]:
         """Every night's needs as the homepage shows them: in raid-night order, each night's in its officers' order.
-        Only what a night's officers can see and change is shown: a row for one configured night, naming a spec the
-        comp catalogue knows, once (older guild-wide rows and repeats from two saves at once are left out)."""
+        Only what a night's officers can see and change is shown: a row for one configured night, naming a spec or a
+        class the comp catalogue knows, once (older guild-wide rows and repeats from two saves at once are left out)."""
         order = list(self.raid_days.day_names) or sorted(self.raid_days.day_ids)
         stored = self.repo.needs()
         shown = []
         for day in order:
             seen: set[str] = set()
             for n in stored:
-                spec = recruitment.spec_for(n.class_name, n.spec)
-                if n.raid_days == [day] and spec is not None and spec.id not in seen:
-                    seen.add(spec.id)
+                key = recruitment.need_id(n.class_name, n.spec, n.secondary_spec)
+                if n.raid_days == [day] and key is not None and key not in seen:
+                    seen.add(key)
                     shown.append(n)
         return shown
 
     def night_needs(self, scope: str) -> NightNeeds:
         """What one night is recruiting, as its officers listed it (see `needs` for what is left out)."""
         day = self._night(scope)
-        return NightNeeds(
-            raid_day=day,
-            needs=[
-                NightNeed(spec_id=spec.id, class_name=n.class_name, spec=n.spec, role=n.role, priority=n.priority)
-                for n in self.needs()
-                if n.raid_days == [day] and (spec := recruitment.spec_for(n.class_name, n.spec)) is not None
-            ],
-        )
-
-    def set_night_needs(self, actor_id: int, scope: str, picks: list[NeedPick]) -> NightNeeds:
-        """Replace a night's needs with these primary specs, in this order. An empty list says the night is full."""
-        day = self._night(scope)
-        if len({p.spec_id for p in picks}) != len(picks):
-            raise Invalid("A spec is listed twice")
-        needs = []
-        for pick in picks:
-            spec = SPECS.get(pick.spec_id)
-            if spec is None:
-                raise Invalid(f"No spec has the id {pick.spec_id}")
-            needs.append(
-                RecruitmentNeed(
-                    class_name=CLASSES[spec.wow_class],
-                    spec=spec.name,
-                    role=recruitment.NEED_ROLES[spec.role],
-                    priority=pick.priority,
-                    raid_days=[day],
+        listed = []
+        for n in self.needs():
+            key = recruitment.need_id(n.class_name, n.spec, n.secondary_spec)
+            if n.raid_days != [day] or key is None:
+                continue
+            second = recruitment.spec_for(n.class_name, n.secondary_spec) if n.secondary_spec else None
+            listed.append(
+                NightNeed(
+                    spec_id=key,
+                    class_name=n.class_name,
+                    spec=n.spec,
+                    role=n.role,
+                    priority=n.priority,
+                    secondary_spec_id=second.id if second else None,
+                    secondary_spec=n.secondary_spec,
                 )
             )
+        return NightNeeds(raid_day=day, needs=listed)
+
+    def set_night_needs(self, actor_id: int, scope: str, picks: list[NeedPick]) -> NightNeeds:
+        """Replace a night's needs with these specs or classes, in this order. An empty list says the night is full."""
+        day = self._night(scope)
+        if len({p.spec_id for p in picks}) != len(picks):
+            raise Invalid("A spec or class is listed twice")
+        needs = [self._need(pick, day) for pick in picks]
         self.repo.set_night_needs(day, needs)
         self._audit(actor_id, "recruitment.needs", f"{len(needs)} needs", day)
         return self.night_needs(day)
+
+    @staticmethod
+    def _need(pick: NeedPick, day: str) -> RecruitmentNeed:
+        """One pick as the need to store: a spec (maybe with a dual spec of the same class) or any spec of a class."""
+        if pick.spec_id in CLASSES:
+            if pick.secondary_spec_id is not None:
+                raise Invalid("A dual-spec recruit needs a primary spec, not just a class")
+            return RecruitmentNeed(
+                class_name=CLASSES[pick.spec_id],
+                spec="",
+                role=recruitment.class_role(pick.spec_id),
+                priority=pick.priority,
+                raid_days=[day],
+            )
+        spec = SPECS.get(pick.spec_id)
+        if spec is None:
+            raise Invalid(f"No spec or class has the id {pick.spec_id}")
+        second = None
+        if pick.secondary_spec_id is not None:
+            second = SPECS.get(pick.secondary_spec_id)
+            if second is None or second.wow_class != spec.wow_class or second.id == spec.id:
+                raise Invalid("A dual spec's second spec must be another spec of the same class")
+        return RecruitmentNeed(
+            class_name=CLASSES[spec.wow_class],
+            spec=spec.name,
+            role=recruitment.NEED_ROLES[spec.role],
+            priority=pick.priority,
+            raid_days=[day],
+            secondary_spec=second.name if second else None,
+        )
 
     # ------------------------------------------------------------------ views
 

@@ -44,7 +44,7 @@ Feature: HUB RECRUIT
 
   @ears_ubiquitous @member @maintainer @phase_2_4
   Scenario: REQ-HUB-RECRUIT-006 The application shall ask only for game details and never for age, email address or real name
-    Then the application asks for character, class, primary role, secondary role and why Toads, with spec, raid days, experience, availability and a Warcraft Logs link as optional extras
+    Then the application asks for character, class, primary role, secondary role and why Toads, with spec, dual spec, raid days, experience, availability and a Warcraft Logs link as optional extras
     And a Warcraft Logs link must be an https link to warcraftlogs.com
 
   @ears_ubiquitous @raid_leader @member @phase_2_4
@@ -194,3 +194,17 @@ Feature: HUB RECRUIT
     And the global officer sees the application
     When the global officer opens an interview room
     Then the bot is asked for a room for the applicant with the global officer role only
+
+  @ears_event_driven @raid_leader @member @phase_2_4
+  Scenario: REQ-HUB-RECRUIT-025 When a raid night's officer lists a class for any of its specs, or a spec as a dual-spec recruit with a second spec of the same class, the hub shall show visitors who pick that night the class with any spec, and the dual spec beside its primary spec
+    Given the demo guild
+    When the Sunday officer lists Mage for any spec and Holy Paladin as a dual-spec recruit with Retribution for Sunday
+    Then a visitor sees Mage with any spec and Holy Paladin with a Retribution dual spec as Sunday's needs
+    And a dual spec of another class, or a dual spec for a whole class, is refused for Sunday
+
+  @ears_optional @member @phase_2_4
+  Scenario: REQ-HUB-RECRUIT-026 Where an applicant names a primary spec and a dual spec, the hub shall keep both on the application and give them to the interview room, and refuse a spec of another class or a dual spec without a primary
+    Given the demo guild
+    When the applicant applies as a Restoration Shaman with an Elemental dual spec
+    Then the application keeps Restoration with an Elemental dual spec
+    And a spec of another class, or a dual spec without a primary spec, is refused

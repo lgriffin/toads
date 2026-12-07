@@ -40,7 +40,23 @@ describe('community API mapping', () => {
 
   it('maps a recruitment need', () => {
     const n = needFromApi({ class_name: 'Shaman', spec: 'Restoration', role: 'Healer', priority: 'high', raid_days: ['sun'] });
-    expect(n).toEqual({ className: 'Shaman', spec: 'Restoration', role: 'Healer', priority: 'high', raidDays: ['sun'] });
+    expect(n).toEqual({
+      className: 'Shaman',
+      spec: 'Restoration',
+      role: 'Healer',
+      priority: 'high',
+      raidDays: ['sun'],
+      secondarySpec: null
+    });
+    const dual = needFromApi({
+      class_name: 'Paladin',
+      spec: 'Holy',
+      role: 'Healer',
+      priority: 'low',
+      raid_days: ['sun'],
+      secondary_spec: 'Retribution'
+    });
+    expect(dual.secondarySpec).toBe('Retribution');
   });
 
   it('maps the public story, and keeps a missing Discord invite missing', () => {

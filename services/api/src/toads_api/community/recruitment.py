@@ -49,9 +49,38 @@ NEED_ROLES: dict[SeatRole, Role] = {
 _SPEC_BY_NAME = {(CLASSES[s.wow_class], s.name): s for s in SPECS.values()}
 
 
+_CLASS_BY_NAME = {name: class_id for class_id, name in CLASSES.items()}
+
+
 def spec_for(class_name: str, spec: str) -> Spec | None:
     """The catalogue spec a stored need names ("Shaman", "Restoration"), or None for one the catalogue lacks."""
     return _SPEC_BY_NAME.get((class_name, spec))
+
+
+def class_for(class_name: str) -> str | None:
+    """The catalogue's class id for a class name ("Mage" -> "mage"), or None for one it lacks."""
+    return _CLASS_BY_NAME.get(class_name)
+
+
+def class_role(class_id: str) -> Role | None:
+    """The one role every spec of a class fills (Mage: Ranged), or None when its specs fill several (Druid)."""
+    roles = {NEED_ROLES[s.role] for s in SPECS.values() if s.wow_class == class_id}
+    return roles.pop() if len(roles) == 1 else None
+
+
+def need_id(class_name: str, spec: str, secondary: str | None = None) -> str | None:
+    """The id a stored need is picked by: its spec's id, or its class's id when it is for any spec of the class. None
+    when the catalogue lacks the class or a spec, or a dual spec's second spec is not another of the class's own."""
+    if not spec:
+        return None if secondary else class_for(class_name)
+    primary = spec_for(class_name, spec)
+    if primary is None:
+        return None
+    if secondary is not None:
+        second = spec_for(class_name, secondary)
+        if second is None or second.id == primary.id:
+            return None
+    return primary.id
 
 
 # Discord ids are snowflakes: the top 42 bits are milliseconds since this epoch, so an id says when the account began.

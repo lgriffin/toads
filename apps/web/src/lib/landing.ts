@@ -49,7 +49,7 @@ export const LANDING = {
 export const RECRUITING_COPY = {
   intro: 'Each raid night recruits for itself. Pick a night to see what its officers are looking for.',
   full: 'Full for now. This changes when a spot opens.',
-  open: 'These are the primary specs the officers want first.',
+  open: 'These are the specs and classes the officers want first.',
   unavailable: 'We could not load what each night is recruiting just now. Ask us in Discord.',
   social:
     'Not after a raid spot? Poke any member of toads in game for a social invite and come to the pond: everyone is welcome.'

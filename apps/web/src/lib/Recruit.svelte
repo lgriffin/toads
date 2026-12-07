@@ -14,6 +14,7 @@
     RECRUIT_DRAFT_KEY as DRAFT_KEY,
     ROLES,
     rolesForClass,
+    specsForClass,
     validateApplication,
     type ApplicationErrors,
     type ApplicationField,
@@ -24,6 +25,7 @@
   } from '$lib/application';
   import NeedsList from '$lib/components/NeedsList.svelte';
   import type { RecruitmentNeed } from '$lib/community';
+  import { needRoles } from '$lib/recruiting';
   import { classToad, roleToad, toadSrc } from '$lib/toads';
 
   // The application page, for the real site and the preview alike. The host says whether someone is signed in and
@@ -81,6 +83,8 @@
   }
 
   const classRoles = $derived(rolesForClass(form.className));
+  const classSpecs = $derived(specsForClass(form.className));
+  const dualSpecs = $derived(classSpecs.filter((s) => s !== form.primarySpec));
   const errorList = $derived(Object.entries(errors) as [ApplicationField, string][]);
   const why = $derived(form.whyToads.trim().length);
   const pickedClass = $derived(classToad(form.className));
@@ -90,6 +94,8 @@
     className: 'Class',
     primaryRole: 'Primary role',
     secondaryRole: 'Secondary role',
+    primarySpec: 'Primary spec',
+    secondarySpec: 'Dual spec',
     whyToads: 'Why toads?',
     raidDay: 'Raid night'
   };
@@ -120,6 +126,12 @@
     if (form.primaryRole && !classRoles.includes(form.primaryRole as (typeof ROLES)[number])) form.primaryRole = '';
     if (form.secondaryRole && !classRoles.includes(form.secondaryRole as (typeof ROLES)[number])) form.secondaryRole = '';
     if (classRoles.length === 1) form.primaryRole = classRoles[0];
+    if (form.primarySpec && !classSpecs.includes(form.primarySpec)) form.primarySpec = '';
+    if (form.secondarySpec && !classSpecs.includes(form.secondarySpec)) form.secondarySpec = '';
+  }
+
+  function onPrimarySpecChange() {
+    if (!form.primarySpec || form.secondarySpec === form.primarySpec) form.secondarySpec = '';
   }
 
   function canPlay(role: string) {
@@ -344,6 +356,40 @@
           {#if errors.secondaryRole}<span id="secondaryRole-error" class="err">{errors.secondaryRole}</span>{/if}
         </fieldset>
 
+        <div class="pair">
+          <div class="field">
+            <label for="f-primarySpec">Primary spec <span class="hint">(optional)</span></label>
+            <select
+              id="f-primarySpec"
+              bind:value={form.primarySpec}
+              onchange={onPrimarySpecChange}
+              disabled={!classSpecs.length}
+              aria-invalid={errors.primarySpec ? 'true' : undefined}
+              aria-describedby={describedBy('primarySpec', 'primarySpec-hint')}
+            >
+              <option value="">{classSpecs.length ? 'Not saying yet' : 'Pick your class first'}</option>
+              {#each classSpecs as s (s)}<option>{s}</option>{/each}
+            </select>
+            <span id="primarySpec-hint" class="hint">The spec you raid as.</span>
+            {#if errors.primarySpec}<span id="primarySpec-error" class="err">{errors.primarySpec}</span>{/if}
+          </div>
+          <div class="field">
+            <label for="f-secondarySpec">Dual spec <span class="hint">(optional)</span></label>
+            <select
+              id="f-secondarySpec"
+              bind:value={form.secondarySpec}
+              disabled={!form.primarySpec}
+              aria-invalid={errors.secondarySpec ? 'true' : undefined}
+              aria-describedby={describedBy('secondarySpec', 'secondarySpec-hint')}
+            >
+              <option value="">No dual spec</option>
+              {#each dualSpecs as s (s)}<option>{s}</option>{/each}
+            </select>
+            <span id="secondarySpec-hint" class="hint">A second spec you would also play for the raid.</span>
+            {#if errors.secondarySpec}<span id="secondarySpec-error" class="err">{errors.secondarySpec}</span>{/if}
+          </div>
+        </div>
+
         {#if nights.length}
           <fieldset class="roles" aria-describedby={describedBy('raidDay', 'raidDay-hint')}>
             <legend id="f-raidDay">Raid night</legend>
@@ -407,7 +453,7 @@
   <aside class="card needs" aria-labelledby="needs-h">
     <h2 id="needs-h">What we need right now</h2>
     {#each ROLES as role}
-      {@const forRole = needs.filter((n) => n.role === role)}
+      {@const forRole = needs.filter((n) => needRoles(n).includes(role))}
       {#if forRole.length}
         <h3 class="role">{role}</h3>
         <NeedsList needs={forRole} />

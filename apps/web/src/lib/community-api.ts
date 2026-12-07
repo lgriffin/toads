@@ -52,9 +52,10 @@ export interface ApiHighlight {
 export interface ApiNeed {
   class_name: string;
   spec: string;
-  role: Role;
+  role: Role | null;
   priority: NeedPriority;
   raid_days: string[];
+  secondary_spec?: string | null;
 }
 
 export interface ApiSpotlight {
@@ -136,7 +137,14 @@ export function highlightFromApi(h: ApiHighlight): Highlight {
 }
 
 export function needFromApi(n: ApiNeed): RecruitmentNeed {
-  return { className: n.class_name, spec: n.spec, role: n.role, priority: n.priority, raidDays: n.raid_days.map(day) };
+  return {
+    className: n.class_name,
+    spec: n.spec,
+    role: n.role,
+    priority: n.priority,
+    raidDays: n.raid_days.map(day),
+    secondarySpec: n.secondary_spec ?? null
+  };
 }
 
 export function spotlightFromApi(s: ApiSpotlight): Spotlight {

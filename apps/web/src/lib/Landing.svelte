@@ -10,7 +10,7 @@
   import { FOREVER_LAUNCH, FOREVER_LIVE } from '$lib/launch';
   import { HOMES, LANDING, MEMBER_APPS, RECRUITING_COPY, SOCIAL } from '$lib/landing';
   import { RAID_NIGHTS } from '$lib/nights';
-  import { nightGroups, nightSummary } from '$lib/recruiting';
+  import { nightGroups, nightSummary, specText } from '$lib/recruiting';
   import type { RecruitmentNeed } from '$lib/community';
   import { RECORD_GROUPS, clearClock, reportUrl } from '$lib/records';
   import { CLASS_COLOUR, classToad, roleToad, toadSrc } from '$lib/toads';
@@ -186,7 +186,7 @@
                     {#if ct}<img src={toadSrc(base, ct)} alt="" width="48" height="42" loading="lazy" />{/if}
                     <span class="cname">{c.name}</span>
                     <span class="specs">
-                      {#each c.specs as s, i (s.name)}{i ? ', ' : ''}{s.name}{#if s.priority === 'high'}<span
+                      {#each c.specs as s, i (s.name)}{i ? ', ' : ''}{specText(s)}{#if s.priority === 'high'}<span
                             class="hot">most wanted</span
                           >{/if}{/each}
                     </span>

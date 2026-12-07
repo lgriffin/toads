@@ -391,6 +391,15 @@ def test_application_embed_copes_with_an_older_job_and_long_answers() -> None:
     assert len(long.fields[2].value) == 1024
 
 
+def test_application_embed_shows_the_applicant_s_specs() -> None:
+    one = application_embed({"application_id": 1, "character_name": "M", "spec": "Holy"})
+    dual = application_embed(
+        {"application_id": 1, "character_name": "M", "spec": "Holy", "secondary_spec": "Retribution"}
+    )
+    assert [(f.name, f.value) for f in one.fields][2] == ("Specs", "Holy")
+    assert [(f.name, f.value) for f in dual.fields][2] == ("Specs", "Holy, dual spec Retribution")
+
+
 def test_locks_a_closed_interview_room() -> None:
     channel = MagicMock(spec=discord.TextChannel)
     applicant, officers = discord.Object(id=APPLICANT), discord.Object(id=12)

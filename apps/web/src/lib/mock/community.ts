@@ -23,7 +23,15 @@ export const needs: RecruitmentNeed[] = [
   { className: 'Shaman', spec: 'Restoration', role: 'Healer', priority: 'medium', raidDays: ['Sunday'] },
   { className: 'Priest', spec: 'Shadow', role: 'Ranged', priority: 'medium', raidDays: ['Wednesday'] },
   { className: 'Hunter', spec: 'Beast Mastery', role: 'Ranged', priority: 'medium', raidDays: ['Thursday'] },
-  { className: 'Paladin', spec: 'Holy', role: 'Healer', priority: 'low', raidDays: ['Sunday'] },
+  {
+    className: 'Paladin',
+    spec: 'Holy',
+    role: 'Healer',
+    priority: 'low',
+    raidDays: ['Sunday'],
+    secondarySpec: 'Retribution'
+  },
+  { className: 'Mage', spec: '', role: 'Ranged', priority: 'medium', raidDays: ['Wednesday'] },
   { className: 'Druid', spec: 'Guardian', role: 'Tank', priority: 'medium', raidDays: ['Wednesday'] },
   { className: 'Rogue', spec: 'Combat', role: 'Melee', priority: 'low', raidDays: ['Thursday'] }
 ];

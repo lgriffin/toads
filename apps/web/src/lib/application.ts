@@ -4,6 +4,7 @@
  * feedback before they send.
  */
 import type { Role } from './mock/data';
+import { CLASSES as COMP_CLASSES, specsOfClass } from './comp';
 import { inWords } from './nights';
 
 export const ROLES: readonly Role[] = ['Tank', 'Healer', 'Melee', 'Ranged'];
@@ -46,6 +47,10 @@ export interface ApplicationInput {
   primaryRole: string;
   /** Empty: no secondary role. */
   secondaryRole: string;
+  /** Optional: the spec they raid as, by name ("Holy"). */
+  primarySpec?: string;
+  /** Optional: a dual spec, the second spec of their class they would also play. Needs a primary spec. */
+  secondarySpec?: string;
   whyToads: string;
   /** The raid night they apply for (a raid day id); its officers' interview panel meets them. */
   raidDay: string;
@@ -65,9 +70,18 @@ export const EMPTY_APPLICATION: ApplicationInput = {
   className: '',
   primaryRole: '',
   secondaryRole: '',
+  primarySpec: '',
+  secondarySpec: '',
   whyToads: '',
   raidDay: ''
 };
+
+/** The specs of a class an applicant can name, by name, in the hub's catalogue order (the same list officers recruit
+ * from, so Guardian and Feral are separate). Empty for a class the catalogue lacks. */
+export function specsForClass(className: string): string[] {
+  const cls = COMP_CLASSES.find((c) => c.name === className);
+  return cls ? specsOfClass(cls.id).map((s) => s.name) : [];
+}
 
 /** Letters only (accented letters included), in one or more words split by a single space as WoW Forever allows,
  * 2 to 24 characters in all (code points, as the API counts them). */
@@ -144,6 +158,16 @@ export function validateApplication(input: ApplicationInput, nights: readonly st
     else if (input.secondaryRole === input.primaryRole) e.secondaryRole = 'Pick a different role, or “No second role”.';
   }
 
+  const specs = specsForClass(input.className);
+  const primarySpec = input.primarySpec ?? '';
+  const secondarySpec = input.secondarySpec ?? '';
+  if (primarySpec && !specs.includes(primarySpec)) e.primarySpec = 'Pick a spec of your class, or leave it blank.';
+  if (secondarySpec) {
+    if (!specs.includes(secondarySpec)) e.secondarySpec = 'Pick a spec of your class, or “No dual spec”.';
+    else if (!primarySpec) e.secondarySpec = 'Pick your primary spec first.';
+    else if (secondarySpec === primarySpec) e.secondarySpec = 'Pick a different spec from your primary, or “No dual spec”.';
+  }
+
   if (nights.length && !nights.includes(input.raidDay)) e.raidDay = 'Pick the night you want to raid.';
 
   const why = (input.whyToads ?? '').trim();
@@ -159,6 +183,8 @@ export function toApiBody(input: ApplicationInput) {
     class_name: input.className,
     role: input.primaryRole,
     secondary_role: input.secondaryRole || null,
+    spec: input.primarySpec ?? '',
+    secondary_spec: input.primarySpec ? (input.secondarySpec ?? '') : '',
     why_toads: input.whyToads.trim(),
     raid_days: input.raidDay ? [input.raidDay] : []
   };

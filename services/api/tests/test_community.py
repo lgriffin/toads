@@ -12,7 +12,8 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from toads_api.community import routes
 from toads_api.community.demo import ANNOUNCEMENTS, GUILD_POSTS, PRINCIPALS, WED_CHAT, demo_service
-from toads_api.community.service import CommunityService
+from toads_api.community.schemas import Role
+from toads_api.community.service import CommunityService, Invalid
 from toads_api.main import create_app
 from toads_api.rbac import Permission, Principal, can
 
@@ -449,6 +450,9 @@ def test_applicant_withdraws_only_their_own(as_: Any) -> None:
         ("role", "Bard"),
         ("secondary_role", "Bard"),
         ("secondary_role", "Healer"),  # the same as the primary role
+        ("spec", "Fire"),  # not a Shaman spec
+        ("secondary_spec", "Restoration"),  # the same as the primary spec
+        ("secondary_spec", "Frost"),  # not a Shaman spec
     ],
 )
 @pytest.mark.security
@@ -465,6 +469,15 @@ def test_the_recruit_page_sends_only_the_five_questions(as_: Any) -> None:
     assert (app.json()["secondary_role"], app.json()["spec"], app.json()["raid_days"]) == ("Ranged", "", [])
     without_secondary = as_("Wednesday raider").post("/api/applications", json={**body, "secondary_role": None})
     assert without_secondary.json()["secondary_role"] is None
+
+
+def test_an_applicant_names_a_primary_and_a_dual_spec(as_: Any, store: CommunityService) -> None:
+    body = {**APPLICATION, "spec": "Restoration", "secondary_spec": "Elemental"}
+    app = as_("applicant").post("/api/applications", json=body)
+    assert app.status_code == 201, app.text
+    assert (app.json()["spec"], app.json()["secondary_spec"]) == ("Restoration", "Elemental")
+    dual_only = {**APPLICATION, "spec": "", "secondary_spec": "Elemental"}
+    assert as_("Wednesday raider").post("/api/applications", json=dual_only).status_code == 422
 
 
 @pytest.mark.security
@@ -489,6 +502,7 @@ def test_named_interviewers_get_a_room_the_moment_someone_applies(as_: Any, stor
     assert payload["interviewers"] == ["_gallagher", "hadur117"]
     assert payload["officer_role_ids"] == []  # just the applicant and the named interviewers
     assert (payload["discord_user_id"], payload["role"], payload["secondary_role"]) == (10_005, "Healer", "Ranged")
+    assert (payload["spec"], payload["secondary_spec"]) == ("Restoration", "")
     assert payload["why_toads"] == APPLICATION["why_toads"]
     # The officer's button is for rooms that have not opened yet.
     r = as_("Wednesday officer").post(f"/api/days/wed/admin/applications/{app['id']}/interview-room")
@@ -716,6 +730,8 @@ def test_each_night_s_officers_set_its_recruitment_needs(as_: Any) -> None:
                 "spec": "Guardian",
                 "role": "Tank",
                 "priority": "high",
+                "secondary_spec_id": None,
+                "secondary_spec": None,
             },
             {
                 "spec_id": "priest-shadow",
@@ -723,6 +739,8 @@ def test_each_night_s_officers_set_its_recruitment_needs(as_: Any) -> None:
                 "spec": "Shadow",
                 "role": "Ranged",
                 "priority": "medium",
+                "secondary_spec_id": None,
+                "secondary_spec": None,
             },
         ],
     }
@@ -755,7 +773,7 @@ def test_bad_recruitment_needs_are_refused(as_: Any, body: dict[str, Any], statu
 def test_public_needs_follow_night_order_and_leave_out_what_officers_cannot_edit() -> None:
     from toads_api.community.demo import MEMBERS, demo_service
     from toads_api.community.repository import InMemoryCommunityRepository
-    from toads_api.community.schemas import NeedPick, Priority, RecruitmentNeed, Role
+    from toads_api.community.schemas import NeedPick, Priority, RecruitmentNeed
 
     repo = InMemoryCommunityRepository(members=dict(MEMBERS))
     svc = demo_service(lambda: datetime(2026, 11, 1, tzinfo=UTC), repo)
@@ -768,6 +786,53 @@ def test_public_needs_follow_night_order_and_leave_out_what_officers_cannot_edit
     svc.set_night_needs(1, "wed", [NeedPick(spec_id="mage-fire")])
     assert [(n.spec, n.raid_days) for n in svc.needs()] == [("Fire", ["wed"]), ("Protection", ["sun"])]
     assert [n.spec_id for n in svc.night_needs("sun").needs] == ["warrior-protection"]
+
+
+def test_a_night_recruits_any_spec_of_a_class_and_dual_spec_recruits() -> None:
+    from toads_api.community.demo import MEMBERS, demo_service
+    from toads_api.community.repository import InMemoryCommunityRepository
+    from toads_api.community.schemas import NeedPick, Priority, RecruitmentNeed
+
+    repo = InMemoryCommunityRepository(members=dict(MEMBERS))
+    svc = demo_service(lambda: datetime(2026, 11, 1, tzinfo=UTC), repo)
+    picks = [
+        NeedPick(spec_id="mage"),
+        NeedPick(spec_id="druid", priority=Priority.HIGH),
+        NeedPick(spec_id="paladin-holy", secondary_spec_id="paladin-retribution"),
+    ]
+    listed = svc.set_night_needs(1, "sun", picks).needs
+    assert [(n.spec_id, n.spec, n.role, n.secondary_spec_id, n.secondary_spec) for n in listed] == [
+        ("mage", "", Role.RANGED, None, None),
+        ("druid", "", None, None, None),
+        ("paladin-holy", "Holy", Role.HEALER, "paladin-retribution", "Retribution"),
+    ]
+    sunday = [(n.class_name, n.spec, n.secondary_spec) for n in svc.needs() if n.raid_days == ["sun"]]
+    assert sunday == [("Mage", "", None), ("Druid", "", None), ("Paladin", "Holy", "Retribution")]
+    for bad in (
+        [NeedPick(spec_id="mage", secondary_spec_id="mage-fire")],  # a class has no primary spec to pair
+        [NeedPick(spec_id="mage-fire", secondary_spec_id="druid-balance")],  # another class's spec
+        [NeedPick(spec_id="mage-fire", secondary_spec_id="mage-fire")],  # the same spec
+        [NeedPick(spec_id="mage-fire", secondary_spec_id="mage-nope")],
+        [NeedPick(spec_id="bard")],
+    ):
+        with pytest.raises(Invalid):
+            svc.set_night_needs(1, "sun", bad)
+    # Rows the officers cannot read back are left out: an unknown class, or a dual spec that is not the class's own.
+    repo.needs_list += [
+        RecruitmentNeed(class_name="Bard", spec="", role=None, priority=Priority.LOW, raid_days=["sun"]),
+        RecruitmentNeed(
+            class_name="Mage",
+            spec="Fire",
+            role=Role.RANGED,
+            priority=Priority.LOW,
+            raid_days=["sun"],
+            secondary_spec="Holy",
+        ),
+        RecruitmentNeed(
+            class_name="Mage", spec="", role=None, priority=Priority.LOW, raid_days=["sun"], secondary_spec="Fire"
+        ),
+    ]
+    assert [n.spec_id for n in svc.night_needs("sun").needs] == ["mage", "druid", "paladin-holy"]
 
 
 def test_recruitment_needs_need_a_real_night(as_: Any) -> None:

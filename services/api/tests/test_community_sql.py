@@ -31,7 +31,11 @@ GLOBAL = PRINCIPALS["global officer"].member_id
 RAIDER = PRINCIPALS["Wednesday raider"].member_id
 APPLICANT = PRINCIPALS["applicant"].member_id
 APPLICATION = ApplicationCreate(
-    character_name="Mossbeard", class_name="Shaman", spec="Resto", role=Role.HEALER, why_toads="Friends raid here."
+    character_name="Mossbeard",
+    class_name="Shaman",
+    spec="Restoration",
+    role=Role.HEALER,
+    why_toads="Friends raid here.",
 )
 SPOTLIGHT = SpotlightCreate(member_id=RAIDER, character_name="Hopscotch", class_name="Druid", headline="H", body="B")
 
@@ -54,7 +58,7 @@ def test_ids_are_unique_across_every_kind_of_record() -> None:
     app = svc.apply(
         APPLICANT,
         ApplicationCreate(
-            character_name="Mossbeard", class_name="Shaman", spec="Resto", role=Role.HEALER, why_toads="x"
+            character_name="Mossbeard", class_name="Shaman", spec="Restoration", role=Role.HEALER, why_toads="x"
         ),
     )
     assert post.id != app.id
@@ -67,7 +71,7 @@ def test_an_application_and_its_history_survive_a_restart() -> None:
     app = svc.apply(
         APPLICANT,
         ApplicationCreate(
-            character_name="Mossbeard", class_name="Shaman", spec="Resto", role=Role.HEALER, why_toads="x"
+            character_name="Mossbeard", class_name="Shaman", spec="Restoration", role=Role.HEALER, why_toads="x"
         ),
     )
     svc.open_interview_room(WED_OFFICER, None, app.id)
@@ -146,6 +150,13 @@ def test_each_night_s_needs_are_replaced_on_their_own() -> None:
     repo.set_night_needs("sun", [tank])
     repo.set_night_needs("wed", [])
     assert [(n.class_name, n.raid_days) for n in _fresh(repo).needs()] == [("Warrior", ["sun"])]
+    mage = RecruitmentNeed(class_name="Mage", spec="", role=None, priority=Priority.LOW)
+    holy = RecruitmentNeed(
+        class_name="Paladin", spec="Holy", role=Role.HEALER, priority=Priority.HIGH, secondary_spec="Retribution"
+    )
+    repo.set_night_needs("wed", [mage, holy])
+    wed = [(n.class_name, n.spec, n.role, n.secondary_spec) for n in _fresh(repo).needs() if n.raid_days == ["wed"]]
+    assert wed == [("Mage", "", None, None), ("Paladin", "Holy", Role.HEALER, "Retribution")]
 
 
 def test_audit_rows_are_kept() -> None:
