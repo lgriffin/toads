@@ -1,6 +1,7 @@
 """Tables the hub needs that the analyzer never had (members, claims, audit, community, raid sheets, WCL keys, ...)."""
 
 from hub_db.absences import MemberAbsence
+from hub_db.assignments import AssignmentSheet
 from hub_db.awards import MemberAward
 from hub_db.bank import EVERY_DAY, BankGrant, BankGrantToken
 from hub_db.bank_desk import BankItemRequest
@@ -63,6 +64,7 @@ __all__ = [
     "Application",
     "ApplicationEvent",
     "ApplicationNote",
+    "AssignmentSheet",
     "AuditEntry",
     "BankGrant",
     "BankGrantToken",

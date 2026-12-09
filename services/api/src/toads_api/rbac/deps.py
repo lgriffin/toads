@@ -38,7 +38,8 @@ ACTING_PATHS = re.compile(r"^/api/(days/[a-z0-9_-]{1,32}/)?bank/(?!events$)")
 # `/stream` and `/clip` (docs/highlights.md), with the hub service token. Asking and posting only: answering a bank
 # request, reviewing a clip or taking a photo down stays on the site.
 TOAD_BOT_ACTING_PATHS = re.compile(
-    r"^/api/(days/[a-z0-9_-]{1,32}/comps/raid-helper|bank-desk/requests|gallery/photos|gallery/streams(/end)?|highlights)$"
+    r"^/api/(days/[a-z0-9_-]{1,32}/(comps/raid-helper|assignments(/\d{1,10}/(roster|image\.png))?)"
+    r"|bank-desk/requests|gallery/photos|gallery/streams(/end)?|highlights)$"
 )
 
 

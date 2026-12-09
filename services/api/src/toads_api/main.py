@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from toads_api import audit, auth, claims, main_swaps, members, setup, view_as
 from toads_api.absences.routes import include_absences
 from toads_api.account.routes import router as account_router
+from toads_api.assignments.routes import include_assignments
 from toads_api.awards.routes import include_awards
 from toads_api.bank.routes import include_bank
 from toads_api.bank_desk.routes import include_bank_desk
@@ -159,6 +160,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     include_raid_sheets(app)
     include_officer_board(app)
     include_loot(app)
+    include_assignments(app)
     include_strategy(app)
     include_bank_desk(app)
     include_gallery(app)

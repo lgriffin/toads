@@ -25,10 +25,6 @@ export interface Planned {
 /** What the Raid page is being built to hold. Only what the hub is being built to do; no dates. */
 export const PLANNED: readonly Planned[] = [
   {
-    title: 'Your role for the night',
-    body: 'Your assignment from the officers’ Drive sheet, so you know your job before the pull timer starts.'
-  },
-  {
     title: 'Sign-ups and the bench',
     body: 'Who is in, who is benched and who is away, gathered from Discord and the absences members add on Me.'
   },

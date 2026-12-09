@@ -5,6 +5,7 @@ import logging
 import discord
 from discord.ext import commands
 
+from toads_bot.cogs.assignments import Assignments
 from toads_bot.cogs.bank_desk import BankDesk
 from toads_bot.cogs.community import Community
 from toads_bot.cogs.highlights import Highlights
@@ -34,6 +35,7 @@ def create_bot(settings: Settings) -> commands.Bot:
             )
         )
         await bot.add_cog(RaidHelper(hub))
+        await bot.add_cog(Assignments(hub))
         await bot.add_cog(BankDesk(hub))
         await bot.add_cog(Highlights(hub, settings.hub_public_url))
         bot.tree.copy_global_to(guild=guild)
