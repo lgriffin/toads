@@ -36,7 +36,7 @@ test('a raider has the raider column and sees what officers hold', async ({ page
   await expect(step(page, 'Raid analyzer', 'raider')).not.toHaveClass(/locked/);
   await expect(step(page, 'Raid analyzer', 'raider')).toHaveClass(/here/);
   await expect(step(page, 'Raid analyzer', 'officer')).toContainText('For the officers of each raid night');
-  await expect(step(page, 'Discord and Drive', 'raider')).toContainText('Your role for the night from the officers’ Drive sheet');
+  await expect(step(page, 'Discord and Drive', 'raider')).toContainText('Your raid night’s assignments on the Raid page');
 });
 
 test('an officer unlocks every column', async ({ page }) => {

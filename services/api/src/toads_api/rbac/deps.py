@@ -38,8 +38,24 @@ ACTING_PATHS = re.compile(r"^/api/(days/[a-z0-9_-]{1,32}/)?bank/(?!events$)")
 # `/stream` and `/clip` (docs/highlights.md), with the hub service token. Asking and posting only: answering a bank
 # request, reviewing a clip or taking a photo down stays on the site.
 TOAD_BOT_ACTING_PATHS = re.compile(
-    r"^/api/(days/[a-z0-9_-]{1,32}/comps/raid-helper|bank-desk/requests|gallery/photos|gallery/streams(/end)?|highlights)$"
+    r"^/api/(days/[a-z0-9_-]{1,32}/comps/raid-helper"
+    r"|bank-desk/requests|gallery/photos|gallery/streams(/end)?|highlights)$"
 )
+# `/postassigns` and `/raidhelper roster` (docs/assignments.md): listing a night's sheets, drawing one and loading its
+# roster, each with only the method it needs, so the bot can never create, edit or delete a sheet.
+_DAY = r"^/api/days/[a-z0-9_-]{1,32}/assignments"
+TOAD_BOT_ASSIGNMENT_CALLS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("GET", re.compile(_DAY + r"$")),
+    ("GET", re.compile(_DAY + r"/\d{1,10}/image\.png$")),
+    ("POST", re.compile(_DAY + r"/\d{1,10}/roster$")),
+)
+
+
+def _toad_bot_may_call(request: Request) -> bool:
+    path = request.url.path
+    if TOAD_BOT_ACTING_PATHS.match(path):
+        return True
+    return any(request.method == method and pattern.match(path) for method, pattern in TOAD_BOT_ASSIGNMENT_CALLS)
 
 
 def _bearer_is(request: Request, secret: str) -> bool:
@@ -61,7 +77,7 @@ def _may_act(request: Request, services: Services) -> bool:
     path = request.url.path
     if ACTING_PATHS.match(path):
         return _is_bank_bot_token(request, services)
-    if TOAD_BOT_ACTING_PATHS.match(path):
+    if _toad_bot_may_call(request):
         return _bearer_is(request, services.settings.hub_service_token.get_secret_value())
     return False
 

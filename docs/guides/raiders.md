@@ -103,6 +103,9 @@ Your raid night's page. If you are on two teams, a switcher picks the night. It 
 
 - **Strategy:** a button for each strategy doc your night's officers pinned ("Open the BWL strategy"). Docs live in
   Google Drive and open in a new tab. If one will not open, ask an officer to share it with you.
+- **Assignments:** the assignment sheets your night's officers share: who judges, curses, kicks and innervates, who
+  tanks and heals what, and who crowd controls which raid marker, with their notes. Names are in class colours. Read
+  your name before the pull; officers may also post the sheet in Discord.
 - **Your nights away:** your upcoming absences for this team.
 - **Guild crafters** on your night, with their skill, specialisation and what to send them.
 

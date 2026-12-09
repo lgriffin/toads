@@ -1,6 +1,6 @@
 """The bot's only door into the hub: the Hub API's /api/bot routes, authenticated with the service token, and the
-Raid-Helper import, bank desk request and Highlights posts, which it calls as the member who used `/raidhelper import`,
-`/bankrequest`, `/highlight`, `/stream` or `/clip`."""
+Raid-Helper imports, assignment sheets, bank desk request and Highlights posts, which it calls as the member who used
+`/raidhelper`, `/postassigns`, `/bankrequest`, `/highlight`, `/stream` or `/clip`."""
 
 from __future__ import annotations
 
@@ -115,4 +115,32 @@ class HubClient:
             "/api/highlights",
             json={"url": url, "title": title},
             headers={"X-Toads-Acting-Member": str(discord_user_id)},
+        )
+
+    async def assignment_sheets(self, day: str, discord_user_id: int) -> httpx.Response:
+        """A raid night's assignment sheets, as the member who is picking one for `/postassigns`. Returned as is."""
+        return await self._http.get(
+            f"/api/days/{quote(day, safe='')}/assignments",
+            headers={"X-Toads-Acting-Member": str(discord_user_id)},
+        )
+
+    async def assignment_image(self, day: str, sheet_id: int, discord_user_id: int) -> httpx.Response:
+        """An assignment sheet drawn as a PNG, as the officer who used `/postassigns`: the hub refuses anyone who is not
+        that night's officer. Returned as is."""
+        return await self._http.get(
+            f"/api/days/{quote(day, safe='')}/assignments/{sheet_id}/image.png",
+            headers={"X-Toads-Acting-Member": str(discord_user_id)},
+            timeout=30.0,
+        )
+
+    async def assignment_roster(
+        self, day: str, sheet_id: int, discord_user_id: int, export: dict[str, Any]
+    ) -> httpx.Response:
+        """Load an assignment sheet's roster from a Raid-Helper export (`/raidhelper roster`), as the officer who sent
+        it. Returned as is."""
+        return await self._http.post(
+            f"/api/days/{quote(day, safe='')}/assignments/{sheet_id}/roster",
+            json=export,
+            headers={"X-Toads-Acting-Member": str(discord_user_id)},
+            timeout=30.0,
         )

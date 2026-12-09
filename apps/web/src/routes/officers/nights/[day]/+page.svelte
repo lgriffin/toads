@@ -71,10 +71,11 @@
     <PondHero
       title="{name} officers"
       line="Your night's officer section"
-      lede="Everything {name}'s officers run for their own team: character claims, who is away, the task board, loot priority and the interview panel. Only {name}'s officers and super admins see it."
+      lede="Everything {name}'s officers run for their own team: character claims, raid assignments, who is away, the task board, loot priority and the interview panel. Only {name}'s officers and super admins see it."
       toads={[dayToad(day, name)]}
     >
       <a class="medal" href="{base}/officers/comp?day={day}">Build {name}'s comp</a>
+      <a class="medal" href="{base}/officers/nights/{day}/assignments/">Raid assignments</a>
       <a class="ghost" href="{base}/officers/">Officer console</a>
     </PondHero>
 

@@ -367,7 +367,7 @@ Rules worth knowing:
   day is the global tier's.
 - **Nights are kept apart** (since 25 Nov 2026). A night's officers see and change only their own night's officer work,
   never another night's: claims, main swaps, applications and their notes, interview panels, recruitment needs,
-  absences, the task board and links, loot lists, comps, photo and stream reviews, posts to curate, the sign-in audit,
+  absences, the task board and links, loot lists, comps, raid assignments, photo and stream reviews, posts to curate, the sign-in audit,
   strategy docs and reference comparisons. What the global tier adds (a strategy doc, an older reference raid) is shared with every night;
   an application or claim that names no night goes to the global tier alone. An officer of two nights sees both, and
   global officers and super admins see every night. Asking for another night's page answers 403 and is audited as
@@ -413,7 +413,7 @@ Rules worth knowing:
   Notes are seen only by that night's officers. Not audited: an absence is a member's own word, not an officer action.
 - **Officer sections**: `/officers` is the shared Officer console every officer uses (calendar, strategy docs, comp
   builder, recruitment, reference reports, awards). Each raid night also has its own section, `/officers/nights/{day}`, with that
-  night's absences, task board, loot priority and interview panel. An officer sees only the sections of the nights they run: a
+  night's absences, task board, loot priority, raid assignments and interview panel. An officer sees only the sections of the nights they run: a
   Sunday officer never sees Wednesday's. Global officers and super admins see every night.
 - **Officers' board** ([docs/officer-board.md](docs/officer-board.md)): each raid night has its own task board in
   its officer section (To do, In progress, Done), seen and worked only by that night's officers, global officers and super
@@ -425,6 +425,14 @@ Rules worth knowing:
   item data is LibItemDB's (MIT), bundled with the API: Forever's items with Classic's filling in the raid loot
   Forever's beta data lacks; refresh it with `scripts/import_items.py` (docs/loot.md "Item data"). Audited as
   `loot.add`, `loot.note`, `loot.line`, `loot.received`, `loot.unreceived` and `loot.remove`.
+- **Raid assignments** ([docs/assignments.md](docs/assignments.md)): each raid night's officers keep assignment sheets
+  at `/officers/nights/{day}/assignments/` (judgements, curses, soulstones, misdirects, kicks, innervates, tanks, tank
+  and trash healing, crowd control with raid markers, and a free-form notes box per group), each with its own number
+  and a roster loaded from a Raid-Helper export (in the editor or with `/raidhelper roster`). Officers share a sheet
+  with the night's raiders on its Raid page and post it to Discord as a picture with `/postassigns`
+  (`MANAGE_ASSIGNMENTS`, that night's officers, global officers and super admins; the night's trials and raiders hold
+  `VIEW_ASSIGNMENTS` for the shared ones). Nothing to set up. Audited as `assignments.add`, `assignments.save`,
+  `assignments.roster` and `assignments.remove`.
 - **Raid strategy docs** ([docs/strategy.md](docs/strategy.md)): every officer adds Google Docs to the classic raids
   (a night's officers for their own night, which alone sees it; a global officer's doc is shared with every night)
   (MC, BWL, ZG, AQ20, AQ40, Naxx, and TBD for a raid not listed yet) on **Officers > Strategy** (`/officers/strategy`),
@@ -605,6 +613,13 @@ Export the night's sign-ups from Raid-Helper (the composition tool or the event)
 seats gets their class and primary spec, and the class and role badges that come with it, before they sign in; members
 can correct them on Me. Specs a member set themselves are kept. Details, and where the data lands, in
 [docs/toad-bot.md](docs/toad-bot.md).
+
+### Post a night's raid assignments
+
+Build the sheet on the night's officer section, **Raid assignments** (load the Raid-Helper export there, or with
+`/raidhelper roster night:<night> sheet:<number> export:<file>`). Then run `/postassigns night:<night> sheet:<number>` in
+the channel it should go to; the bot posts the sheet as a picture. Tick "Show it to the night's raiders" and save to put
+it on their Raid page too. Details in [docs/assignments.md](docs/assignments.md).
 
 ### Approve bank requests
 

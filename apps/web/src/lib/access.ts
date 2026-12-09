@@ -88,6 +88,7 @@ export const APPS: readonly App[] = [
           { text: 'Who in your raid night signed in to the hub each day, and when each member last did', permission: 'view_sign_ins' },
           { text: 'Your raid night’s task board: assign tasks and set due dates', permission: 'manage_officer_board' },
           { text: 'Your raid night’s loot priority: who is first, second and third in line for each item', permission: 'manage_loot' },
+          { text: 'Your raid night’s assignments from its Raid-Helper roster, shared on the Raid page and posted with /postassigns', permission: 'manage_assignments' },
           { text: 'See your raid night’s professions and name the guild’s crafters', permission: 'manage_crafters' },
           { text: 'Give members their award toads (global officers)', permission: 'manage_awards' }
         ]
@@ -132,7 +133,7 @@ export const APPS: readonly App[] = [
         can: [
           { text: 'Next raid from Discord events' },
           { text: 'Officer posts on the hub' },
-          { text: 'Your role for the night from the officers’ Drive sheet' },
+          { text: 'Your raid night’s assignments on the Raid page', permission: 'view_assignments' },
           { text: 'Your night’s raid strategy doc on the Raid page', permission: 'view_guild_raids' },
           { text: 'Submit highlight reels', permission: 'submit_highlight' },
           { text: 'Upload screenshots', permission: 'upload_screenshots' }
@@ -173,8 +174,8 @@ export type RaidRole = 'member' | 'trial' | 'raider';
  * (access.test.ts checks them). The raider tier groups all three, so these say which of its rows need a raid role.
  */
 export const RAID_ROLE_PERMISSIONS: Record<Exclude<RaidRole, 'member'>, readonly string[]> = {
-  trial: ['view_own_performance', 'claim_character', 'report_absence'],
-  raider: ['view_own_performance', 'claim_character', 'report_absence', 'upload_screenshots', 'submit_highlight']
+  trial: ['view_own_performance', 'claim_character', 'report_absence', 'view_assignments'],
+  raider: ['view_own_performance', 'claim_character', 'report_absence', 'view_assignments', 'upload_screenshots', 'submit_highlight']
 };
 
 export function raidRoleOf(session: Session | null | undefined): RaidRole {

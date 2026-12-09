@@ -18,6 +18,8 @@ from toads_api.absences.service import AbsenceService
 from toads_api.absences.sql import SqlAbsenceRepository
 from toads_api.account.service import AccountService
 from toads_api.account.sql import SqlAccountRepository
+from toads_api.assignments.service import AssignmentService
+from toads_api.assignments.sql import SqlAssignmentRepository
 from toads_api.awards.service import AwardService
 from toads_api.awards.sql import SqlAwardRepository
 from toads_api.bank.client import BankClient
@@ -99,6 +101,8 @@ class Services:
     officer_board: OfficerBoardService = field(init=False)
     # Each night's loot list: big-ticket items and who is in line for them (docs/loot.md).
     loot: LootService = field(init=False)
+    # Each night's raid assignment sheets (docs/assignments.md).
+    assignments: AssignmentService = field(init=False)
     # Raid strategy docs: one pinned Google Doc per raid, and the raid each night is running (docs/strategy.md).
     strategy: StrategyService = field(init=False)
     home: HomeService = field(init=False)
@@ -200,6 +204,11 @@ class Services:
             bundled_items,
             self.account.shown_names,
             roster=lambda day: [e.member_id for e in self.comps.pool(day)],
+            clock=lambda: datetime.fromtimestamp(self.clock(), UTC),
+        )
+        self.assignments = AssignmentService(
+            SqlAssignmentRepository(self.db),
+            self.account.shown_names,
             clock=lambda: datetime.fromtimestamp(self.clock(), UTC),
         )
         self.strategy = StrategyService(SqlStrategyRepository(self.db), self.account.shown_names)

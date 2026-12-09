@@ -38,6 +38,7 @@ OFFICER_ONLY = {
     P.VIEW_ABSENCES,
     P.MANAGE_OFFICER_BOARD,
     P.MANAGE_LOOT,
+    P.MANAGE_ASSIGNMENTS,
     P.MANAGE_CRAFTERS,
     P.MANAGE_STRATEGY,
     P.VIEW_SIGN_INS,
@@ -48,8 +49,17 @@ OFFICER_ONLY = {
 BANK = {P.VIEW_BANK, P.REQUEST_BANK_ITEMS}
 SPEC: dict[str, set[Permission]] = {
     "member": {P.VIEW_GUILD_RAIDS, P.APPLY, *BANK},
-    # A raid day's trials and raiders report the nights they will miss (docs/absences.md).
-    "trial": {P.VIEW_GUILD_RAIDS, P.APPLY, P.VIEW_OWN_PERFORMANCE, P.CLAIM_CHARACTER, P.REPORT_ABSENCE, *BANK},
+    # A raid day's trials and raiders report the nights they will miss (docs/absences.md) and read the assignments its
+    # officers share (docs/assignments.md).
+    "trial": {
+        *BANK,
+        P.VIEW_GUILD_RAIDS,
+        P.APPLY,
+        P.VIEW_OWN_PERFORMANCE,
+        P.CLAIM_CHARACTER,
+        P.REPORT_ABSENCE,
+        P.VIEW_ASSIGNMENTS,
+    },
     "raider": {
         *BANK,
         P.VIEW_GUILD_RAIDS,
@@ -59,6 +69,7 @@ SPEC: dict[str, set[Permission]] = {
         P.UPLOAD_SCREENSHOTS,
         P.SUBMIT_HIGHLIGHT,
         P.REPORT_ABSENCE,
+        P.VIEW_ASSIGNMENTS,
     },
     # Everything but managing bank and officer grants and tokens and tying badges to Discord roles, which are the super
     # admins' alone, as is viewing the hub as another role (docs/admin.md, docs/role-badges.md).

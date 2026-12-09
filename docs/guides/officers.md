@@ -9,7 +9,8 @@ Officer powers on the hub always belong to a raid night. You are an officer of a
 the toads server (or because a super admin granted it to you on the hub). A **global officer** is an officer of every
 night and also holds a few guild-wide jobs, marked "global officers" below.
 
-Everything a night owns is for that night's officers only: its officer section, task board, loot priority, absences,
+Everything a night owns is for that night's officers only: its officer section, task board, loot priority, raid
+assignments, absences,
 character claims, applicants, interview panel and recruitment needs, its roster in the comp builder and professions,
 its raids in full under Logs, its members' highlights waiting for approval, its strategy docs and its reference
 comparisons. A Sunday officer sees and changes
@@ -43,6 +44,7 @@ page's "Running <night>" card links to it too.
 - **Every absence ahead** for your team.
 - **Recruitment:** your night's interview panel and needs (see below).
 - **Loot priority** (see below).
+- **Raid assignments** (see below), on their own page from the **Raid assignments** button.
 - **Task board:** To do, In progress and Done. Add a card with a title, notes, an assignee and a due date; drag it, or
   use Start it, Mark done and Back. Click a title to edit or remove it. Overdue cards are marked. You can assign a
   raider, but they cannot see the board, so tell them in Discord.
@@ -118,6 +120,26 @@ In your night's section, **Loot priority** holds the big-ticket items your offic
 4. Write your reasoning in the item's note ("tanks before DPS"), and **Take off** an item once it is settled.
 
 Raiders never see the list.
+
+## Raid assignments
+
+**Raid assignments** in your night's section (`/officers/nights/<night>/assignments`) holds your night's assignment
+sheets, one per raid or boss. Each has a number, shown beside its title.
+
+1. **Start the sheet** with a title, empty or as a copy of an earlier sheet.
+2. **Load a Raid-Helper export**: in Raid-Helper, export the event's sign-ups (or the composition) and load the file.
+   Or send it to the Toad Bot: `/raidhelper roster night:<night> sheet:<number> export:<file>`. The sign-ups show by
+   role in their class colours, and their names come up as you type. You can still type anyone in by hand.
+3. Fill in each group: **Judgements**, **Curses**, **Soulstones**, **Misdirect rotation**, **Kicks**, **Backup kicks**,
+   **Innervates**, **Tank assignments**, **Tank healing**, **Trash healing** and **Crowd control**. A line is a person,
+   what they are given and, for kicks, tanks, healing and crowd control, a raid marker. **Fill from roster** adds the
+   right classes or roles from the roster. Every group has a notes box, and the sheet has notes for the whole raid.
+4. Tick **Show it to <night>'s raiders on the Raid page** and **Save the sheet**. **Preview** shows it as raiders will see it.
+5. Post it in Discord: `/postassigns night:<night> sheet:<number>` in the channel it should go to. The Toad Bot posts
+   the sheet as a picture; only your night's officers can.
+
+If another officer saved the sheet while you had it open, your save is refused so neither of you loses work: reload the
+page and make your change again. Raiders never see a sheet you have not shared.
 
 ## Strategy docs
 

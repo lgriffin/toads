@@ -53,6 +53,10 @@ class Permission(enum.StrEnum):
     MANAGE_OFFICER_BOARD = "manage_officer_board"
     # Each raid day's loot list (docs/loot.md): big-ticket items and who is first, second, third in line for them.
     MANAGE_LOOT = "manage_loot"
+    # Raid assignments (docs/assignments.md): a raid night's officers fill in its assignment sheets (who judges, kicks,
+    # heals which tank, crowd controls what); its trials and raiders read the sheets the officers share.
+    MANAGE_ASSIGNMENTS = "manage_assignments"
+    VIEW_ASSIGNMENTS = "view_assignments"
     # Super admins only (docs/admin.md "Officer grants"): make one Discord member an officer of a raid day, or a global
     # officer, on top of their Discord roles. Nothing grants super admin: that is configuration alone.
     MANAGE_OFFICER_GRANTS = "manage_officer_grants"
@@ -80,7 +84,12 @@ SUPER_ADMIN_ONLY = frozenset(
 _MEMBER = frozenset(
     {Permission.VIEW_GUILD_RAIDS, Permission.APPLY, Permission.VIEW_BANK, Permission.REQUEST_BANK_ITEMS}
 )
-_TRIAL = _MEMBER | {Permission.VIEW_OWN_PERFORMANCE, Permission.CLAIM_CHARACTER, Permission.REPORT_ABSENCE}
+_TRIAL = _MEMBER | {
+    Permission.VIEW_OWN_PERFORMANCE,
+    Permission.CLAIM_CHARACTER,
+    Permission.REPORT_ABSENCE,
+    Permission.VIEW_ASSIGNMENTS,
+}
 _RAIDER = _TRIAL | {Permission.UPLOAD_SCREENSHOTS, Permission.SUBMIT_HIGHLIGHT}
 _OFFICER = frozenset(Permission) - SUPER_ADMIN_ONLY
 
