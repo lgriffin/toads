@@ -36,6 +36,8 @@ _COLOURS = {
 _SPEC_NAMES = {"beastmastery": "beast-mastery"}
 # Event sign-ups that are not a seat in the raid.
 _NOT_ATTENDING = {"absence", "absent", "bench", "late", "tentative", "declined"}
+# Of those, the ones still in flight: they may yet come, so an assignment sheet can count them in.
+_MAYBE = {"late", "tentative"}
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,8 @@ class Signup:
     name: str
     wow_class: str
     spec: str
+    # False for a sign-up not confirmed yet, read only when the caller asks for those too.
+    confirmed: bool = True
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,14 @@ def _confirmed(raw: Mapping[str, Any]) -> bool:
     return status in ("", "primary", "confirmed") and _text(raw, "className").lower() not in _NOT_ATTENDING
 
 
+def _in_flight(raw: Mapping[str, Any]) -> bool:
+    """An unconfirmed sign-up that may still come: a composition seat not confirmed yet, or an event sign-up that is
+    tentative, late or queued, but never one who is absent, declined or benched."""
+    if "isConfirmed" in raw:
+        return True
+    return _text(raw, "className").lower() in _MAYBE or _text(raw, "status").lower() == "queued"
+
+
 def _entries(export: object) -> list[Mapping[str, Any]]:
     if not isinstance(export, Mapping):
         raise ExportError("That is not a Raid-Helper export")
@@ -110,8 +122,9 @@ def _entries(export: object) -> list[Mapping[str, Any]]:
     return entries
 
 
-def read_export(export: object) -> tuple[list[Signup], list[Skipped]]:
-    """Each confirmed sign-up as a class and spec of ours, first sign-up per person, and the rest with a reason."""
+def read_export(export: object, *, unconfirmed: bool = False) -> tuple[list[Signup], list[Skipped]]:
+    """Each confirmed sign-up as a class and spec of ours, first sign-up per person, and the rest with a reason. With
+    `unconfirmed`, sign-ups still in flight (`_in_flight`) are read too, marked as not confirmed."""
     signups: list[Signup] = []
     skipped: list[Skipped] = []
     seen: set[int] = set()
@@ -122,8 +135,9 @@ def read_export(export: object) -> tuple[list[Signup], list[Skipped]]:
             if name != "Someone" or raw.get("specName"):
                 skipped.append(Skipped(name, "An open seat: no one in it"))
             continue
-        if not _confirmed(raw):
-            skipped.append(Skipped(name, "Not confirmed", user))
+        confirmed = _confirmed(raw)
+        if not confirmed and not (unconfirmed and _in_flight(raw)):
+            skipped.append(Skipped(name, "Benched, absent or declined" if unconfirmed else "Not confirmed", user))
             continue
         if user in seen:
             skipped.append(Skipped(name, "Signed up twice; the first seat counts", user))
@@ -135,5 +149,5 @@ def read_export(export: object) -> tuple[list[Signup], list[Skipped]]:
             skipped.append(Skipped(name, f"Unknown class or spec ({label[:60]})", user))
             continue
         seen.add(user)
-        signups.append(Signup(user, name, wow_class, spec))
+        signups.append(Signup(user, name, wow_class, spec, confirmed))
     return signups, skipped

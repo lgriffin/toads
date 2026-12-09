@@ -110,7 +110,7 @@ def _title(title: str) -> str:
 
 def roster_from(signups: Iterable[Signup], clock: Callable[[], datetime], source: str) -> Roster:
     """A Raid-Helper import's sign-ups as a sheet's roster, in the export's order."""
-    entries = tuple(RosterEntry(s.name, s.wow_class, s.spec, SPECS[s.spec].role.value) for s in signups)
+    entries = tuple(RosterEntry(s.name, s.wow_class, s.spec, SPECS[s.spec].role.value, s.confirmed) for s in signups)
     return Roster(entries, source, clock())
 
 

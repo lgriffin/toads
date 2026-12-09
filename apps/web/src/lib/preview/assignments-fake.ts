@@ -30,7 +30,8 @@ const ROSTER: RosterEntry[] = [
   ['Poohwithagun', 'hunter', 'hunter-beast-mastery', 'ranged'],
   ['Imakandi', 'hunter', 'hunter-marksmanship', 'ranged'],
   ['Illidan', 'hunter', 'hunter-survival', 'ranged']
-].map(([name, wow_class, spec, role]) => ({ name, wow_class, spec, role }) as RosterEntry);
+  // The last two have not confirmed yet, as a Raid-Helper sign-up still in flight shows.
+].map(([name, wow_class, spec, role], i) => ({ name, wow_class, spec, role, confirmed: i < 21 }) as RosterEntry);
 
 const r = (who: string, to = '', marker = '') => ({ who, to, marker });
 
@@ -118,7 +119,9 @@ export const previewAssignments: AssignmentsBackend = {
   async roster(day, id, raidHelperExport) {
     const old = find(day, id);
     const data = readExport(JSON.stringify(raidHelperExport));
-    const raw = (data?.slots ?? data?.signUps) as { name?: string; className?: string; specName?: string }[] | undefined;
+    const raw = (data?.slots ?? data?.signUps) as
+      | { name?: string; className?: string; specName?: string; isConfirmed?: boolean }[]
+      | undefined;
     if (!Array.isArray(raw)) throw new ApiError(422, 'That Raid-Helper export has no sign-ups in it');
     const roster = raw
       .filter((s) => s.name && s.className)
@@ -127,7 +130,7 @@ export const previewAssignments: AssignmentsBackend = {
         const wow_class = s.className!.toLowerCase();
         const specName = (s.specName ?? '').replace(/\d+$/, '').toLowerCase();
         const spec = SPECS.find((x) => x.wowClass === wow_class && x.name.toLowerCase() === specName);
-        return { name: s.name!, wow_class, spec: spec?.id ?? '', role: spec?.role ?? 'ranged' } as RosterEntry;
+        return { name: s.name!, wow_class, spec: spec?.id ?? '', role: spec?.role ?? 'ranged', confirmed: s.isConfirmed !== false } as RosterEntry;
       });
     const sheet = put(day, { ...old, roster, roster_source: 'raid-helper', roster_imported_at: new Date().toISOString() });
     return { sheet, skipped: [] };

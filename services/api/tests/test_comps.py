@@ -362,6 +362,33 @@ def test_event_sign_ups_count_only_people_in_the_raid() -> None:
     assert [s.name for s in skipped] == ["Bench", "Queued"]
 
 
+def test_an_assignment_roster_also_reads_sign_ups_still_in_flight() -> None:
+    export = {
+        "signUps": [
+            {"name": "Seat", "userId": "21", "className": "Priest", "specName": "Discipline", "status": "primary"},
+            {"name": "Bench", "userId": "22", "className": "Bench", "specName": "", "status": "primary"},
+            {"name": "Queued", "userId": "23", "className": "Mage", "specName": "Frost", "status": "queued"},
+            {"name": "Maybe", "userId": "24", "className": "Tentative", "specName": "Fury", "color": "#C69B6D"},
+            {"name": "Away", "userId": "25", "className": "Absence", "specName": "", "status": "primary"},
+        ]
+    }
+    signups, skipped = raid_helper.read_export(export, unconfirmed=True)
+    assert [(s.name, s.spec, s.confirmed) for s in signups] == [
+        ("Seat", "priest-discipline", True),
+        ("Queued", "mage-frost", False),
+        ("Maybe", "warrior-fury", False),
+    ]
+    assert [(s.name, s.reason) for s in skipped] == [
+        ("Bench", "Benched, absent or declined"),
+        ("Away", "Benched, absent or declined"),
+    ]
+    slots = {
+        "slots": [{"name": "Rezz", "userId": "1", "className": "Warrior", "specName": "Arms", "isConfirmed": False}]
+    }
+    assert [s.confirmed for s in raid_helper.read_export(slots, unconfirmed=True)[0]] == [False]
+    assert raid_helper.read_export(slots)[0] == []
+
+
 @pytest.mark.parametrize(
     "export",
     [[], "text", {"title": "x"}, {"slots": ["a", 1]}, {"slots": [{}] * (raid_helper.MAX_ENTRIES + 1)}],

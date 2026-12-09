@@ -200,7 +200,10 @@ def test_a_night_holds_a_limited_number_of_sheets() -> None:
 def test_bodies_and_rosters_round_trip_and_unreadable_ones_read_as_empty() -> None:
     body = SheetBody("Notes", {"kicks": GroupBody((Row("A", "B", "skull"),), "n")})
     assert body_of(body_json(body)) == body
-    roster = (RosterEntry("Rezz", "warrior", "warrior-protection", "tank"),)
+    roster = (
+        RosterEntry("Rezz", "warrior", "warrior-protection", "tank"),
+        RosterEntry("Maybe", "mage", "mage-frost", "ranged", confirmed=False),
+    )
     assert roster_of(roster_json(roster)) == roster
     for broken in ("", "{", "[]", '{"groups": [1]}'):
         assert body_of(broken).groups == {}

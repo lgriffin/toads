@@ -61,6 +61,7 @@
       : draft
   );
   const dirty = $derived(selected !== null && draft !== saved);
+  const pending = $derived(roster.filter((e) => !e.confirmed).length);
   const byRole = $derived(
     ROLES.map((r) => ({ ...r, people: roster.filter((e) => e.role === r.id) })).filter((r) => r.people.length)
   );
@@ -316,6 +317,7 @@
         {#if roster.length}
           <p class="hint">
             {roster.length} signed up{selected.roster_imported_at ? `, loaded ${new Date(selected.roster_imported_at).toLocaleString()}` : ''}.
+            {#if pending}{pending} not confirmed yet, marked ?. Load the export again once they confirm.{/if}
             Their names come up as you type, in their class colours. Anyone else can be typed in too.
           </p>
           <div class="roles">
@@ -323,7 +325,11 @@
               <div>
                 <h4>{r.label} <span class="muted">{r.people.length}</span></h4>
                 <ul>
-                  {#each r.people as person, i (i)}<li class="classed" style={tint(person.name)}>{person.name}</li>{/each}
+                  {#each r.people as person, i (i)}
+                    <li class="classed" class:pending={!person.confirmed} style={tint(person.name)}>
+                      {person.name}{#if !person.confirmed}<span title="Not confirmed yet"> ?</span>{/if}
+                    </li>
+                  {/each}
                 </ul>
               </div>
             {/each}
@@ -452,6 +458,7 @@
   .roles h4 { font-size: 0.9rem; margin-bottom: 0.25rem; }
   .roles ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; font-size: 0.9rem; }
   .skipped { margin: 0.4rem 0 0; font-size: 0.85rem; }
+  .roles .pending { opacity: 0.7; font-style: italic; }
   .classed { color: color-mix(in srgb, var(--c, var(--cream)) var(--class-mix), var(--cream)); font-weight: 600; }
   .section { display: grid; gap: 0.75rem; }
   .section h3 { margin: 0; padding: 0.35rem 0.6rem; font-size: 1.05rem; background: color-mix(in srgb, var(--surface) 80%, var(--line)); border-bottom: 3px solid #be1e1e; }

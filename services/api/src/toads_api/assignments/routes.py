@@ -73,6 +73,7 @@ class RosterEntryOut(BaseModel):
     wow_class: str
     spec: str
     role: str
+    confirmed: bool
 
 
 class SheetOut(BaseModel):
@@ -134,7 +135,10 @@ def _sheet(v: SheetView) -> SheetOut:
             gid: GroupIO(rows=[RowIO(who=r.who, to=r.to, marker=r.marker) for r in g.rows], notes=g.notes)
             for gid, g in s.body.groups.items()
         },
-        roster=[RosterEntryOut(name=e.name, wow_class=e.wow_class, spec=e.spec, role=e.role) for e in s.roster.entries],
+        roster=[
+            RosterEntryOut(name=e.name, wow_class=e.wow_class, spec=e.spec, role=e.role, confirmed=e.confirmed)
+            for e in s.roster.entries
+        ],
         roster_source=s.roster.source,
         roster_imported_at=s.roster.imported_at,
         revision=s.revision,
@@ -203,11 +207,11 @@ async def delete_sheet(day: str, sheet_id: SheetId, principal: Officer, sheets: 
 async def import_roster(
     day: str, sheet_id: SheetId, export: Annotated[dict[str, Any], Body()], principal: Officer, sheets: Sheets
 ) -> RosterImportOut:
-    """Load the sheet's roster from a Raid-Helper export (docs/assignments.md "The roster"): every confirmed sign-up by
-    the name they signed up as, with the class and spec it reads as. Unlike the comps import, nobody needs to be in the
-    Discord server or on the hub: a roster is names to assign, not members."""
+    """Load the sheet's roster from a Raid-Helper export (docs/assignments.md "The roster"): every sign-up still coming,
+    confirmed or not yet, by the name they signed up as, with the class and spec it reads as. Unlike the comps import,
+    nobody needs to be in the Discord server or on the hub: a roster is names to assign, not members."""
     try:
-        signups, skipped = raid_helper.read_export(export)
+        signups, skipped = raid_helper.read_export(export, unconfirmed=True)
     except raid_helper.ExportError as exc:
         raise HTTPException(422, detail=str(exc)) from None
     try:

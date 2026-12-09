@@ -129,7 +129,9 @@ sheets, one per raid or boss. Each has a number, shown beside its title.
 1. **Start the sheet** with a title, empty or as a copy of an earlier sheet.
 2. **Load a Raid-Helper export**: in Raid-Helper, export the event's sign-ups (or the composition) and load the file.
    Or send it to the Toad Bot: `/raidhelper roster night:<night> sheet:<number> export:<file>`. The sign-ups show by
-   role in their class colours, and their names come up as you type. You can still type anyone in by hand.
+   role in their class colours, and their names come up as you type. You can still type anyone in by hand. Sign-ups
+   not confirmed yet (tentative, late, or a seat not confirmed) are loaded too, with a ? beside the name; load the
+   export again once they confirm.
 3. Fill in each group: **Judgements**, **Curses**, **Soulstones**, **Misdirect rotation**, **Kicks**, **Backup kicks**,
    **Innervates**, **Tank assignments**, **Tank healing**, **Trash healing** and **Crowd control**. A line is a person,
    what they are given and, for kicks, tanks, healing and crowd control, a raid marker. **Fill from roster** adds the

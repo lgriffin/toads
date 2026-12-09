@@ -171,4 +171,8 @@ def test_roster_summary_lists_who_was_left_out() -> None:
     assert text.startswith("Loaded 20 sign-ups onto Sunday's sheet 3 (Onyxia).")
     assert "- Seat0: Not confirmed" in text
     assert "- and 2 more" in text
+    assert "not confirmed yet" not in text
     assert text.endswith("post the sheet with /postassigns.")
+    roster = [{"confirmed": True}, {"confirmed": False}, {"confirmed": False}]
+    pending = roster_summary("Sunday", {"sheet": {"id": 3, "title": "Onyxia", "roster": roster}, "skipped": []})
+    assert "2 of them are not confirmed yet" in pending

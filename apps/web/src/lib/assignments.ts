@@ -93,6 +93,8 @@ export interface RosterEntry {
   wow_class: string;
   spec: string;
   role: Role;
+  /** False while their Raid-Helper sign-up is not confirmed yet (tentative, late, queued or an unconfirmed seat). */
+  confirmed: boolean;
 }
 
 export interface AssignmentSheet {
