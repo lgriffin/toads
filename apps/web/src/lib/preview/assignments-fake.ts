@@ -33,6 +33,12 @@ const ROSTER: RosterEntry[] = [
   // The last two have not confirmed yet, as a Raid-Helper sign-up still in flight shows.
 ].map(([name, wow_class, spec, role], i) => ({ name, wow_class, spec, role, confirmed: i < 21 }) as RosterEntry);
 
+// Roughly as the hub reads it: a seat is confirmed unless it says otherwise or is tentative, late or queued.
+const confirmedSeat = (s: { className?: string; isConfirmed?: boolean | string; status?: string }) =>
+  s.isConfirmed !== undefined
+    ? s.isConfirmed === true || String(s.isConfirmed).toLowerCase() === 'confirmed'
+    : !['tentative', 'late'].includes((s.className ?? '').toLowerCase()) && (s.status ?? '').toLowerCase() !== 'queued';
+
 const r = (who: string, to = '', marker = '') => ({ who, to, marker });
 
 let nextId = 13;
@@ -120,7 +126,7 @@ export const previewAssignments: AssignmentsBackend = {
     const old = find(day, id);
     const data = readExport(JSON.stringify(raidHelperExport));
     const raw = (data?.slots ?? data?.signUps) as
-      | { name?: string; className?: string; specName?: string; isConfirmed?: boolean }[]
+      | { name?: string; className?: string; specName?: string; isConfirmed?: boolean | string; status?: string }[]
       | undefined;
     if (!Array.isArray(raw)) throw new ApiError(422, 'That Raid-Helper export has no sign-ups in it');
     const roster = raw
@@ -130,7 +136,7 @@ export const previewAssignments: AssignmentsBackend = {
         const wow_class = s.className!.toLowerCase();
         const specName = (s.specName ?? '').replace(/\d+$/, '').toLowerCase();
         const spec = SPECS.find((x) => x.wowClass === wow_class && x.name.toLowerCase() === specName);
-        return { name: s.name!, wow_class, spec: spec?.id ?? '', role: spec?.role ?? 'ranged', confirmed: s.isConfirmed !== false } as RosterEntry;
+        return { name: s.name!, wow_class, spec: spec?.id ?? '', role: spec?.role ?? 'ranged', confirmed: confirmedSeat(s) } as RosterEntry;
       });
     const sheet = put(day, { ...old, roster, roster_source: 'raid-helper', roster_imported_at: new Date().toISOString() });
     return { sheet, skipped: [] };

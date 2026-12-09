@@ -389,6 +389,29 @@ def test_an_assignment_roster_also_reads_sign_ups_still_in_flight() -> None:
     assert raid_helper.read_export(slots)[0] == []
 
 
+def test_a_confirmed_seat_wins_over_one_still_in_flight_and_a_queued_bench_stays_out() -> None:
+    maybe = {"name": "Rezz", "userId": "1", "className": "Warrior", "specName": "Arms", "isConfirmed": False}
+    sure = {"name": "Rezz", "userId": "1", "className": "Warrior", "specName": "Protection", "isConfirmed": True}
+    for slots in ([maybe, sure], [sure, maybe]):
+        signups, skipped = raid_helper.read_export({"slots": slots}, unconfirmed=True)
+        assert [(s.spec, s.confirmed) for s in signups] == [("warrior-protection", True)]
+        assert [s.reason for s in skipped] == ["Has a confirmed seat too; that one counts"]
+    unreadable = sure | {"specName": "Juggler"}
+    signups, _ = raid_helper.read_export({"slots": [maybe, unreadable]}, unconfirmed=True)
+    assert [(s.spec, s.confirmed) for s in signups] == [("warrior-arms", False)]
+    bench = {
+        "name": "B",
+        "userId": "2",
+        "className": "Bench",
+        "specName": "Fury",
+        "color": "#C69B6D",
+        "status": "queued",
+    }
+    signups, skipped = raid_helper.read_export({"signUps": [bench]}, unconfirmed=True)
+    assert signups == []
+    assert [s.reason for s in skipped] == ["Benched, absent or declined"]
+
+
 @pytest.mark.parametrize(
     "export",
     [[], "text", {"title": "x"}, {"slots": ["a", 1]}, {"slots": [{}] * (raid_helper.MAX_ENTRIES + 1)}],
