@@ -167,7 +167,13 @@ class RaidHelper(commands.Cog):
             await interaction.response.send_message("That file is too big to be a Raid-Helper export.", ephemeral=True)
             return None
         await interaction.response.defer(ephemeral=True, thinking=True)
-        data = read_export(await export.read())
+        try:
+            raw = await export.read()
+        except discord.HTTPException as e:
+            log.warning("cannot download a Raid-Helper export from Discord: %s", e)
+            await interaction.followup.send("Discord would not hand over the file. Attach it again.", ephemeral=True)
+            return None
+        data = read_export(raw)
         if data is None:
             await interaction.followup.send("That file is not a Raid-Helper export (it is not JSON).", ephemeral=True)
             return None

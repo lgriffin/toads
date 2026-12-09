@@ -65,6 +65,8 @@ def test_the_sheet_is_posted_to_the_channel_as_the_officers_picture() -> None:
     assert "ephemeral" not in post.kwargs
     assert isinstance(post.kwargs["file"], discord.File)
     assert post.kwargs["file"].filename == "assignments-12.png"
+    mentions = post.kwargs["allowed_mentions"]
+    assert (mentions.everyone, mentions.roles, mentions.users) == (False, False, False)
 
 
 def test_refusals_are_told_to_the_officer_alone_and_nothing_is_posted() -> None:
@@ -151,6 +153,16 @@ def test_roster_refusals_are_explained() -> None:
     client = HubClient("http://hub", SecretStr("svc"), transport=httpx.MockTransport(down))
     run(RaidHelper(client).run_roster(i, "sun", 12, attachment(b"{}")))
     assert "not answering" in i.followup.send.call_args.args[0]
+
+
+def test_an_export_discord_will_not_hand_over_is_explained() -> None:
+    seen: list[httpx.Request] = []
+    i = interaction()
+    response = SimpleNamespace(status=404, reason="Not Found")
+    broken = SimpleNamespace(size=2, read=AsyncMock(side_effect=discord.NotFound(response, "gone")))  # type: ignore[arg-type]
+    run(RaidHelper(hub(seen)).run_roster(i, "sun", 12, broken))
+    assert seen == []
+    assert "Attach it again" in i.followup.send.call_args.args[0]
 
 
 def test_roster_summary_lists_who_was_left_out() -> None:

@@ -112,6 +112,7 @@
   });
 
   function pick(id: number) {
+    if (busy) return;
     if (dirty && !confirm('Leave this sheet without saving your changes?')) return;
     open(sheets.find((s) => s.id === id) ?? null);
     message = '';
@@ -120,6 +121,7 @@
   async function create(e: SubmitEvent) {
     e.preventDefault();
     if (!newTitle.trim() || busy) return;
+    if (dirty && !confirm('Start a new sheet without saving your changes to this one?')) return;
     busy = true;
     try {
       const sheet = await backend.create(day, newTitle.trim(), copyOf === '' ? undefined : copyOf);
@@ -137,9 +139,10 @@
 
   async function save() {
     if (!selected || busy) return;
+    const id = selected.id;
     busy = true;
     try {
-      const sheet = await backend.save(day, selected.id, {
+      const sheet = await backend.save(day, id, {
         revision,
         title: title.trim(),
         shared,
@@ -158,11 +161,12 @@
 
   async function remove() {
     if (!selected || busy) return;
+    const { id, title: gone } = selected;
     busy = true;
     try {
-      await backend.remove(day, selected.id);
-      sheets = sheets.filter((s) => s.id !== selected!.id);
-      say(`Deleted ${selected.title}.`);
+      await backend.remove(day, id);
+      sheets = sheets.filter((s) => s.id !== id);
+      say(`Deleted ${gone}.`);
       open(sheets[0] ?? null);
     } catch (err) {
       say(assignmentsError(err), true);
@@ -175,15 +179,24 @@
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (!file || !selected) return;
+    if (!file || !selected || busy) return;
+    const id = selected.id;
     if (file.size > 512 * 1024) return say('That file is too big to be a Raid-Helper export.', true);
     const data = readExport(await file.text());
     if (!data) return say('That file is not a Raid-Helper export (it is not JSON).', true);
     busy = true;
     try {
-      const answer = await backend.roster(day, selected.id, data);
-      // Only the roster changed: keep what the officer has typed but not saved.
-      keep({ ...answer.sheet, revision: selected.revision });
+      const answer = await backend.roster(day, id, data);
+      const mine = sheets.find((s) => s.id === id);
+      if (!dirty || !mine || selectedId !== id) {
+        // Nothing typed and unsaved here: take the sheet as the hub has it now.
+        keep(answer.sheet);
+        if (selectedId === id) open(answer.sheet);
+      } else {
+        // Only the roster changes: what the officer has typed, and the revision they started from, stay.
+        const { roster, roster_source, roster_imported_at } = answer.sheet;
+        keep({ ...mine, roster, roster_source, roster_imported_at });
+      }
       skipped = answer.skipped;
       say(`Loaded ${answer.sheet.roster.length} sign-ups from Raid-Helper.`);
     } catch (err) {
@@ -235,7 +248,7 @@
       {#if sheets.length}
         <div class="field pick">
           <label for="sheet-pick">Sheet</label>
-          <select id="sheet-pick" value={selectedId} onchange={(e) => pick(Number(e.currentTarget.value))}>
+          <select id="sheet-pick" value={selectedId} disabled={busy} onchange={(e) => pick(Number(e.currentTarget.value))}>
             {#each sheets as s (s.id)}
               <option value={s.id}>{s.id} · {s.title}{s.shared ? ' (shared)' : ''}</option>
             {/each}
@@ -310,7 +323,7 @@
               <div>
                 <h4>{r.label} <span class="muted">{r.people.length}</span></h4>
                 <ul>
-                  {#each r.people as person (person.name)}<li class="classed" style={tint(person.name)}>{person.name}</li>{/each}
+                  {#each r.people as person, i (i)}<li class="classed" style={tint(person.name)}>{person.name}</li>{/each}
                 </ul>
               </div>
             {/each}
@@ -330,7 +343,7 @@
       </section>
 
       <datalist id="roster-{day}">
-        {#each roster as person (person.name)}<option value={person.name}></option>{/each}
+        {#each roster as person, i (i)}<option value={person.name}></option>{/each}
       </datalist>
 
       <div class="field">

@@ -4,6 +4,7 @@
  */
 import { ApiError } from '$lib/api';
 import { readExport, type AssignmentSheet, type AssignmentsBackend, type RosterEntry } from '$lib/assignments';
+import { SPECS } from '$lib/comp';
 
 const ROSTER: RosterEntry[] = [
   ['Rezz', 'warrior', 'warrior-protection', 'tank'],
@@ -121,7 +122,13 @@ export const previewAssignments: AssignmentsBackend = {
     if (!Array.isArray(raw)) throw new ApiError(422, 'That Raid-Helper export has no sign-ups in it');
     const roster = raw
       .filter((s) => s.name && s.className)
-      .map((s) => ({ name: s.name!, wow_class: s.className!.toLowerCase(), spec: '', role: 'ranged' }) as RosterEntry);
+      .map((s) => {
+        // Roughly as the hub reads it: "Protection1" is Protection; a class with no such spec is counted as ranged.
+        const wow_class = s.className!.toLowerCase();
+        const specName = (s.specName ?? '').replace(/\d+$/, '').toLowerCase();
+        const spec = SPECS.find((x) => x.wowClass === wow_class && x.name.toLowerCase() === specName);
+        return { name: s.name!, wow_class, spec: spec?.id ?? '', role: spec?.role ?? 'ranged' } as RosterEntry;
+      });
     const sheet = put(day, { ...old, roster, roster_source: 'raid-helper', roster_imported_at: new Date().toISOString() });
     return { sheet, skipped: [] };
   },

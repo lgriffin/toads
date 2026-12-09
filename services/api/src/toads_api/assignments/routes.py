@@ -10,7 +10,7 @@ officers share (VIEW_ASSIGNMENTS). Another night's officers and raiders get neit
 - GET    /api/days/{day}/assignments/{sheet_id}/image.png  the sheet as a picture (the Toad Bot's /postassigns)
 
 The Toad Bot calls the list, roster and picture routes for the officer who used its command, with the hub service token
-(rbac/deps.py TOAD_BOT_ACTING_PATHS), so it can do nothing that officer cannot.
+(rbac/deps.py TOAD_BOT_ASSIGNMENT_CALLS), so it can do nothing that officer cannot.
 """
 
 from __future__ import annotations
@@ -148,7 +148,9 @@ def _refused(exc: AssignmentError) -> HTTPException:
 
 
 @router.get("/api/days/{day}/assignments")
-async def night_sheets(day: str, principal: Viewer, sheets: Sheets) -> NightSheetsOut:
+async def night_sheets(day: str, principal: Viewer, sheets: Sheets, response: Response) -> NightSheetsOut:
+    # Unshared sheets are officers' working copies: no cache may keep them.
+    response.headers["Cache-Control"] = "no-store"
     officer = can(principal, Permission.MANAGE_ASSIGNMENTS, day)
     views = await anyio.to_thread.run_sync(lambda: sheets.sheets(day, officer=officer))
     return NightSheetsOut(raid_day=day, can_edit=officer, sheets=[_sheet(v) for v in views])

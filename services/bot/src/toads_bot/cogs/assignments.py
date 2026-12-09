@@ -122,7 +122,10 @@ class Assignments(commands.Cog):
         await interaction.followup.send(f"Posting {name}'s sheet {sheet}.", ephemeral=True)
         file = discord.File(io.BytesIO(png), filename=f"assignments-{sheet}.png")
         try:
-            await interaction.followup.send(content=caption(name, match), file=file)
+            # The title is an officer's free text: it may not ping @everyone, a role or a member.
+            await interaction.followup.send(
+                content=caption(name, match), file=file, allowed_mentions=discord.AllowedMentions.none()
+            )
         except discord.HTTPException as e:
             log.warning("cannot post assignment sheet %s in channel %s: %s", sheet, interaction.channel_id, e)
             await interaction.followup.send(

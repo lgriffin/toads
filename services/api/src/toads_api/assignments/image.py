@@ -18,6 +18,9 @@ PAD = 24
 GAP = 20
 COLUMN = (WIDTH - 2 * PAD - 3 * GAP) // 4
 LINE = 26
+# The most lines of notes drawn for a group and for the whole sheet; the hub keeps every word.
+GROUP_NOTE_LINES = 12
+SHEET_NOTE_LINES = 20
 ICON = 16
 BACKGROUND = (12, 14, 13)
 BAR = (32, 34, 33)
@@ -109,19 +112,33 @@ def _clip(text: str, width: float, font: ImageFont.FreeTypeFont | ImageFont.Imag
     return text + "…"
 
 
-def wrap(text: str, width: float, font: ImageFont.FreeTypeFont | ImageFont.ImageFont) -> list[str]:
-    """`text` broken into lines no wider than `width`, keeping the officer's own line breaks."""
+def _pieces(word: str, width: float, font: ImageFont.FreeTypeFont | ImageFont.ImageFont) -> list[str]:
+    """`word` cut into pieces no wider than `width`, so a long link or name runs on rather than being cut off."""
+    pieces: list[str] = []
+    while _width(word, font) > width:
+        cut = next((n for n in range(len(word) - 1, 0, -1) if _width(word[:n], font) <= width), 1)
+        pieces.append(word[:cut])
+        word = word[cut:]
+    return [*pieces, word]
+
+
+def wrap(text: str, width: float, font: ImageFont.FreeTypeFont | ImageFont.ImageFont, limit: int = 0) -> list[str]:
+    """`text` broken into lines no wider than `width`, keeping the officer's own line breaks; with a `limit`, at most
+    that many lines, the last ending in "…" when some were left out."""
     lines: list[str] = []
     for paragraph in text.splitlines() or [""]:
         line = ""
         for word in paragraph.split():
-            candidate = f"{line} {word}".strip()
-            if line and _width(candidate, font) > width:
-                lines.append(line)
-                line = _clip(word, width, font)
-            else:
-                line = _clip(candidate, width, font)
+            for piece in _pieces(word, width, font):
+                candidate = f"{line} {piece}".strip() if line else piece
+                if line and _width(candidate, font) > width:
+                    lines.append(line)
+                    line = piece
+                else:
+                    line = candidate
         lines.append(line)
+    if limit and len(lines) > limit:
+        lines = [*lines[: limit - 1], _clip(lines[limit - 1] + " …", width, font)]
     return lines
 
 
@@ -150,7 +167,7 @@ class _Painter:
         out = []
         for section, heading in SECTIONS.items():
             blocks = [
-                _Block(spec, body, wrap(body.notes, COLUMN, BODY) if body.notes else [])
+                _Block(spec, body, wrap(body.notes, COLUMN, BODY, GROUP_NOTE_LINES) if body.notes else [])
                 for gid, spec in GROUPS.items()
                 if spec.section == section and (body := self.sheet.body.groups.get(gid)) is not None
             ]
@@ -191,7 +208,7 @@ class _Painter:
             y += LINE - 6
 
     def paint(self) -> bytes:
-        notes = wrap(self.sheet.body.notes, WIDTH - 2 * PAD, BODY) if self.sheet.body.notes else []
+        notes = wrap(self.sheet.body.notes, WIDTH - 2 * PAD, BODY, SHEET_NOTE_LINES) if self.sheet.body.notes else []
         sections = self.sections()
         image = Image.new("RGB", (WIDTH, self.height(sections, notes)), BACKGROUND)
         draw = ImageDraw.Draw(image)

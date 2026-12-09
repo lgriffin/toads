@@ -104,7 +104,10 @@ def _entries(export: object) -> list[Mapping[str, Any]]:
         raise ExportError("That Raid-Helper export has no sign-ups in it")
     if len(raw) > MAX_ENTRIES:
         raise ExportError(f"That export has more than {MAX_ENTRIES} sign-ups")
-    return [r for r in raw if isinstance(r, Mapping)]
+    entries = [r for r in raw if isinstance(r, Mapping)]
+    if raw and not entries:
+        raise ExportError("That Raid-Helper export has no sign-ups in it")
+    return entries
 
 
 def read_export(export: object) -> tuple[list[Signup], list[Skipped]]:

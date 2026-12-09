@@ -243,11 +243,27 @@ def test_an_empty_sheet_still_draws() -> None:
     assert picture.size[0] == image.WIDTH
 
 
-def test_wrap_and_clip_keep_lines_inside_the_width() -> None:
-    lines = image.wrap("a " * 200 + "Supercalifragilisticexpialidocious" * 4, 200, image.BODY)
+def test_wrap_keeps_lines_inside_the_width_and_breaks_long_words() -> None:
+    word = "Supercalifragilisticexpialidocious" * 4
+    lines = image.wrap("a " * 200 + word, 200, image.BODY)
     assert all(image.BODY.getlength(line) <= 200 for line in lines)
-    assert lines[-1].endswith("…")
+    assert "".join(lines).endswith(word)
     assert image.wrap("", 100, image.BODY) == [""]
+    capped = image.wrap("\n".join(f"line {i}" for i in range(30)), 200, image.BODY, 5)
+    assert capped[:4] == ["line 0", "line 1", "line 2", "line 3"]
+    assert capped[4] == "line 4 …"
+    assert len(image.wrap("x\ny", 200, image.BODY, 5)) == 2
+
+
+def test_long_notes_cannot_make_the_picture_run_on() -> None:
+    notes = "\n".join("A line of notes" for _ in range(500))
+    groups = {"kicks": GroupBody((Row("Rogue", "Boss", "skull"),), notes)}
+    short = Image.open(
+        io.BytesIO(image.render(_sheet({"kicks": GroupBody((Row("Rogue", "Boss", "skull"),), "x")}), "W"))
+    )
+    long = Image.open(io.BytesIO(image.render(_sheet(groups, notes), "W")))
+    lines = image.GROUP_NOTE_LINES + image.SHEET_NOTE_LINES
+    assert long.height - short.height <= lines * image.LINE
 
 
 def test_an_unknown_marker_draws_nothing() -> None:
@@ -295,3 +311,20 @@ def test_a_global_officer_edits_any_night(hub: Hub) -> None:
     r = hub.post("/api/days/sun/assignments", sid, {"title": "Blackwing Lair"})
     assert r.status_code == 201, r.text
     assert hub.get("/api/days/sun/assignments", sid).json()["can_edit"] is True
+
+
+def test_the_toad_bot_may_only_list_draw_and_load_rosters(hub: Hub) -> None:
+    officer = hub.user(("wed", "officer"))
+    sid = hub.login(officer)
+    sheet = hub.post("/api/days/wed/assignments", sid, {"title": "Molten Core"}).json()
+    bot = {"authorization": "Bearer test-service-token", "x-toads-acting-member": str(officer.user_id)}
+    base = "/api/days/wed/assignments"
+    listed = hub.client.get(base, headers=bot)
+    assert listed.status_code == 200
+    assert listed.headers["cache-control"] == "no-store"
+    assert hub.client.get(f"{base}/{sheet['id']}/image.png", headers=bot).status_code == 200
+    assert hub.client.post(f"{base}/{sheet['id']}/roster", headers=bot, json={"slots": []}).status_code != 401
+    assert hub.client.post(base, headers=bot, json={"title": "Mine now"}).status_code == 401
+    body = {"revision": sheet["revision"], "title": "Mine now"}
+    assert hub.client.put(f"{base}/{sheet['id']}", headers=bot, json=body).status_code == 401
+    assert hub.client.delete(f"{base}/{sheet['id']}", headers=bot).status_code == 401

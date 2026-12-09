@@ -362,7 +362,10 @@ def test_event_sign_ups_count_only_people_in_the_raid() -> None:
     assert [s.name for s in skipped] == ["Bench", "Queued"]
 
 
-@pytest.mark.parametrize("export", [[], "text", {"title": "x"}, {"slots": [{}] * (raid_helper.MAX_ENTRIES + 1)}])
+@pytest.mark.parametrize(
+    "export",
+    [[], "text", {"title": "x"}, {"slots": ["a", 1]}, {"slots": [{}] * (raid_helper.MAX_ENTRIES + 1)}],
+)
 def test_anything_else_is_not_an_export(export: object) -> None:
     with pytest.raises(raid_helper.ExportError):
         raid_helper.read_export(export)
