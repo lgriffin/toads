@@ -16,10 +16,10 @@ import {
 import { previewAssignments } from './preview/assignments-fake';
 
 const ROSTER: RosterEntry[] = [
-  { name: 'Rezz', wow_class: 'warrior', spec: 'warrior-protection', role: 'tank' },
-  { name: 'Baedan', wow_class: 'paladin', spec: 'paladin-holy', role: 'healer' },
-  { name: 'Blixpala', wow_class: 'paladin', spec: 'paladin-protection', role: 'tank' },
-  { name: 'Dagerin', wow_class: 'rogue', spec: 'rogue-combat', role: 'melee' }
+  { name: 'Rezz', wow_class: 'warrior', spec: 'warrior-protection', role: 'tank', confirmed: true },
+  { name: 'Baedan', wow_class: 'paladin', spec: 'paladin-holy', role: 'healer', confirmed: true },
+  { name: 'Blixpala', wow_class: 'paladin', spec: 'paladin-protection', role: 'tank', confirmed: true },
+  { name: 'Dagerin', wow_class: 'rogue', spec: 'rogue-combat', role: 'melee', confirmed: true }
 ];
 const spec = (id: string) => GROUPS.find((g) => g.id === id)!;
 

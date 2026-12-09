@@ -11,11 +11,12 @@ Feature: HUB ASSIGN
     And the audit log records "assignments.add" and "assignments.save" for Wednesday
 
   @ears_event_driven @raid_leader @phase_2_7
-  Scenario: REQ-HUB-ASSIGN-002 When a raid night's officer loads a Raid-Helper export onto a sheet, the hub shall make its confirmed sign-ups the sheet's roster with each one's class, spec and role, and keep the sheet's assignments
+  Scenario: REQ-HUB-ASSIGN-002 When a raid night's officer loads a Raid-Helper export onto a sheet, the hub shall make its sign-ups the sheet's roster with each one's class, spec and role, marking those not confirmed yet, and keep the sheet's assignments
     Given a Wednesday officer
     And a Wednesday sheet called "Molten Core" with "Dagerin" on "kicks"
     When the Wednesday officer loads a Raid-Helper export seating "Rezz" as "Tank" "Protection" and "Baedan" as "Paladin" "Holy1"
     Then the sheet's roster is "Rezz" as a "warrior-protection" "tank" and "Baedan" as a "paladin-holy" "healer"
+    And "Latecomer" is on the roster as not confirmed yet
     And "Dagerin" is still on "kicks"
 
   @ears_state_driven @raid_leader @phase_2_7

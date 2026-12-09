@@ -36,6 +36,8 @@ _COLOURS = {
 _SPEC_NAMES = {"beastmastery": "beast-mastery"}
 # Event sign-ups that are not a seat in the raid.
 _NOT_ATTENDING = {"absence", "absent", "bench", "late", "tentative", "declined"}
+# Of those, the ones still in flight: they may yet come, so an assignment sheet can count them in.
+_MAYBE = {"late", "tentative"}
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,8 @@ class Signup:
     name: str
     wow_class: str
     spec: str
+    # False for a sign-up not confirmed yet, read only when the caller asks for those too.
+    confirmed: bool = True
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,21 @@ def _confirmed(raw: Mapping[str, Any]) -> bool:
     return status in ("", "primary", "confirmed") and _text(raw, "className").lower() not in _NOT_ATTENDING
 
 
+def _in_flight(raw: Mapping[str, Any]) -> bool:
+    """An unconfirmed sign-up that may still come: a composition seat not confirmed yet, or an event sign-up that is
+    tentative, late or queued, but never one who is absent, declined or benched."""
+    label = _text(raw, "className").lower()
+    if label in _NOT_ATTENDING - _MAYBE:
+        return False
+    return "isConfirmed" in raw or label in _MAYBE or _text(raw, "status").lower() == "queued"
+
+
+def _class_and_spec(raw: Mapping[str, Any]) -> tuple[str, str] | None:
+    wow_class = _class_of(raw)
+    spec = _spec_of(wow_class, raw) if wow_class else None
+    return (wow_class, spec) if wow_class and spec else None
+
+
 def _entries(export: object) -> list[Mapping[str, Any]]:
     if not isinstance(export, Mapping):
         raise ExportError("That is not a Raid-Helper export")
@@ -110,30 +129,41 @@ def _entries(export: object) -> list[Mapping[str, Any]]:
     return entries
 
 
-def read_export(export: object) -> tuple[list[Signup], list[Skipped]]:
-    """Each confirmed sign-up as a class and spec of ours, first sign-up per person, and the rest with a reason."""
+def read_export(export: object, *, unconfirmed: bool = False) -> tuple[list[Signup], list[Skipped]]:
+    """Each confirmed sign-up as a class and spec of ours, first sign-up per person, and the rest with a reason. With
+    `unconfirmed`, sign-ups still in flight (`_in_flight`) are read too, marked as not confirmed; a person's confirmed
+    seat always wins over one still in flight."""
+    entries = _entries(export)
+    # Whoever has a confirmed seat we can read: their seats still in flight are passed over for it.
+    seated = {u for raw in entries if (u := _user_id(raw)) and _confirmed(raw) and _class_and_spec(raw)}
     signups: list[Signup] = []
     skipped: list[Skipped] = []
     seen: set[int] = set()
-    for raw in _entries(export):
+    for raw in entries:
         name = _text(raw, "name")[:100] or "Someone"
         user = _user_id(raw)
         if user is None:
             if name != "Someone" or raw.get("specName"):
                 skipped.append(Skipped(name, "An open seat: no one in it"))
             continue
-        if not _confirmed(raw):
-            skipped.append(Skipped(name, "Not confirmed", user))
-            continue
-        if user in seen:
-            skipped.append(Skipped(name, "Signed up twice; the first seat counts", user))
-            continue
-        wow_class = _class_of(raw)
-        spec = _spec_of(wow_class, raw) if wow_class else None
-        if wow_class is None or spec is None:
+        why = _passed_over(raw, user, unconfirmed, seen, seated)
+        read = None if why else _class_and_spec(raw)
+        if read is None:
             label = " ".join(p for p in (_text(raw, "specName"), _text(raw, "className")) if p) or "nothing"
-            skipped.append(Skipped(name, f"Unknown class or spec ({label[:60]})", user))
+            skipped.append(Skipped(name, why or f"Unknown class or spec ({label[:60]})", user))
             continue
         seen.add(user)
-        signups.append(Signup(user, name, wow_class, spec))
+        signups.append(Signup(user, name, *read, _confirmed(raw)))
     return signups, skipped
+
+
+def _passed_over(raw: Mapping[str, Any], user: int, unconfirmed: bool, seen: set[int], seated: set[int]) -> str:
+    """Why this seat is left out before its class is read, or "" to read it."""
+    if not _confirmed(raw):
+        if not (unconfirmed and _in_flight(raw)):
+            return "Benched, absent or declined" if unconfirmed else "Not confirmed"
+        if user in seated:
+            return "Has a confirmed seat too; that one counts"
+    if user in seen:
+        return "Signed up twice; the first seat counts"
+    return ""

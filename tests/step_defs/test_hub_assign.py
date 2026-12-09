@@ -121,9 +121,15 @@ def loads_export(
 def roster_is(
     hub: Hub, world: dict[str, Any], a: str, a_spec: str, a_role: str, b: str, b_spec: str, b_role: str
 ) -> None:
-    roster = [(e["name"], e["spec"], e["role"]) for e in _sheet(hub, world)["roster"]]
+    roster = [(e["name"], e["spec"], e["role"]) for e in _sheet(hub, world)["roster"] if e["confirmed"]]
     assert roster == [(a, a_spec, a_role), (b, b_spec, b_role)]
-    assert [s["name"] for s in world["import"]["skipped"]] == ["Latecomer"]
+
+
+@then(parsers.parse('"{name}" is on the roster as not confirmed yet'))
+def pending_on_roster(hub: Hub, world: dict[str, Any], name: str) -> None:
+    pending = [(e["name"], e["spec"]) for e in _sheet(hub, world)["roster"] if not e["confirmed"]]
+    assert pending == [(name, "mage-frost")]
+    assert world["import"]["skipped"] == []
 
 
 @then(parsers.parse('"{who}" is still on "{group}"'))

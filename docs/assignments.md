@@ -56,9 +56,12 @@ Raid-Helper's composition tool and its events export the sign-up as JSON. Load t
 - in the editor, **Load a Raid-Helper export**, or
 - on Discord, `/raidhelper roster night:<night> sheet:<number> export:<file>` as one of that night's officers.
 
-Every confirmed sign-up becomes a roster entry with the name they signed up as and the class, spec and role it reads as
-(the same reading as `/raidhelper import`, docs/toad-bot.md "How a seat is read"). Open seats, unconfirmed,
-benched, absent and doubled sign-ups are left out and listed with the reason. Loading a new export replaces the roster
+Every sign-up still coming becomes a roster entry with the name they signed up as and the class, spec and role it reads
+as (the same reading as `/raidhelper import`, docs/toad-bot.md "How a seat is read"). That includes sign-ups not
+confirmed yet, so a sheet can be planned while sign-ups are in flight: a composition seat not confirmed, or an event
+sign-up that is tentative, late or queued. Those are marked "not confirmed yet" (a ? beside the name in the editor);
+load the export again once they confirm. Open seats, benched, absent, declined and doubled sign-ups are left out and
+listed with the reason. `/raidhelper import` still takes confirmed sign-ups only. Loading a new export replaces the roster
 and leaves the assignments as they are. Unlike `/raidhelper import`, nobody needs to be in the Discord server or on the
 hub, and no member's specs change.
 

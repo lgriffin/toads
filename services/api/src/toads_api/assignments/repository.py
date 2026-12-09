@@ -39,6 +39,8 @@ class RosterEntry:
     wow_class: str
     spec: str
     role: str
+    # False while their Raid-Helper sign-up is not confirmed yet (tentative, late, queued or an unconfirmed seat).
+    confirmed: bool = True
 
 
 @dataclass(frozen=True)
@@ -102,7 +104,11 @@ def body_of(text: str) -> SheetBody:
 
 def roster_json(entries: tuple[RosterEntry, ...]) -> str:
     return json.dumps(
-        [{"name": e.name, "wow_class": e.wow_class, "spec": e.spec, "role": e.role} for e in entries],
+        [
+            {"name": e.name, "wow_class": e.wow_class, "spec": e.spec, "role": e.role}
+            | ({} if e.confirmed else {"confirmed": False})
+            for e in entries
+        ],
         separators=(",", ":"),
     )
 
@@ -115,7 +121,9 @@ def roster_of(text: str) -> tuple[RosterEntry, ...]:
     if not isinstance(raw, list):
         return ()
     return tuple(
-        RosterEntry(_text(e, "name"), _text(e, "wow_class"), _text(e, "spec"), _text(e, "role"))
+        RosterEntry(
+            _text(e, "name"), _text(e, "wow_class"), _text(e, "spec"), _text(e, "role"), e.get("confirmed") is not False
+        )
         for e in raw
         if isinstance(e, dict)
     )

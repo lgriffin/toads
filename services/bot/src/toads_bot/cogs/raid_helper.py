@@ -112,6 +112,9 @@ def roster_summary(night: str, result: dict[str, Any]) -> str:
     sheet = result.get("sheet") or {}
     roster = sheet.get("roster") or []
     lines = [f"Loaded {len(roster)} sign-ups onto {night}'s sheet {sheet.get('id')} ({sheet.get('title', '')})."]
+    pending = sum(1 for e in roster if isinstance(e, dict) and e.get("confirmed") is False)
+    if pending:
+        lines.append(f"{pending} of them are not confirmed yet; load the export again once they are.")
     skipped = result.get("skipped") or []
     for row in skipped[:15]:
         lines.append(f"- {row.get('name')}: {row.get('reason')}")
