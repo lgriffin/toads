@@ -932,7 +932,7 @@ On the server, after the deploy that ships it:
    echo 'TOADS_SYNC_SINCE=2026-12-09' | sudo -u toads tee -a services/worker/.env
    ```
 
-   Without it the script refuses: the next sync would import the old raids again. From now on the sync and the
+   Without it the script refuses: the next sync would import the old raids again. It also refuses a date that is not a real day, and waits for any deploy that is running. From now on the sync and the
    backfill skip every guild report that began before that day (an officer can still analyse one by hand).
 
 2. A dry run. It changes nothing and prints how many guild raids go and stay, and the rows each table would lose:

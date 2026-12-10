@@ -32,7 +32,7 @@ main() {
 
 	local since
 	since="$(sed -n 's/^TOADS_SYNC_SINCE=//p' services/worker/.env 2>/dev/null | tail -n 1)"
-	if [[ ! "$since" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+	if [[ ! "$since" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || [[ "$(date -u -d "$since" +%F 2>/dev/null)" != "$since" ]]; then
 		echo "flush-logs: set TOADS_SYNC_SINCE=YYYY-MM-DD (the first raid day to keep) in services/worker/.env first" >&2
 		exit 78
 	fi
@@ -43,6 +43,9 @@ main() {
 		return
 	fi
 
+	# No deploy may start (and bring the worker or scheduler back) while the flush runs: the deploy's own lock.
+	exec 9>"$REPO/.git/deploy.lock"
+	flock -n 9 || { echo "flush-logs: a deploy is running; try again when it has finished" >&2; exit 75; }
 	echo "flush-logs: taking a backup first"
 	"$REPO/scripts/backup.sh" pre-flush-logs
 	echo "flush-logs: stopping the worker and the scheduler"

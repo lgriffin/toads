@@ -345,3 +345,9 @@ def test_the_sync_imports_nothing_from_before_the_fresh_start() -> None:
     raids = _Raids()
     result = sync.sync_guild_reports(_settings(sync_since=FRESH_START), raids=raids, budget=_NoBudget())
     assert result["imported"] == ["NEW"] and raids.analysed == ["NEW"]
+
+
+def test_a_blank_fresh_start_date_means_none() -> None:
+    assert _settings(sync_since="").sync_since is None
+    assert _settings(sync_since=" ").sync_since is None
+    assert _settings(sync_since="2026-12-09").sync_since == FRESH_START

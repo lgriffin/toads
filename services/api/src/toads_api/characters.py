@@ -53,7 +53,7 @@ def match_key(name: str) -> str:
     """How a name a member typed is matched to the logs: case, accents, width and spacing ignored, so "hopscotch",
     "Höpscotch" and "HOPSCOTCH" meet, and "Big  Toad" is "Big Toad". A "-Realm" suffix (Name-Realm, as Warcraft Logs
     writes it) is dropped: the guild's logs store characters by name alone."""
-    name = name.split("-", 1)[0]
+    name = unicodedata.normalize("NFKC", name).split("-", 1)[0]
     stripped = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
     return _fold(stripped)
 

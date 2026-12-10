@@ -33,7 +33,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from toads_api import audit
-from toads_api.characters import match_key
 from toads_api.claims import ClaimOut, claim_character
 from toads_api.community.deps import require_service
 from toads_api.comps.catalog import CLASSES
@@ -92,6 +91,11 @@ class DeclaredResult(BaseModel):
 
 def _fold(name: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", name).split()).casefold()
+
+
+def _bare(name: str) -> str:
+    """The name folded as `_fold` does, without a "-Realm" ending; accents kept."""
+    return _fold(unicodedata.normalize("NFKC", name).split("-", 1)[0])
 
 
 def _tidy(name: str) -> str:
@@ -174,8 +178,7 @@ def _known(services: Services, name: str) -> int | None:
     apart (Hopscotch and Höpscotch), only the exact spelling matches; a name that could be either matches neither and
     stays named, for the member to pick from the search."""
     found = services.characters.find(name)
-    bare = _fold(name.split("-", 1)[0])
-    exact = [c for c in found if _fold(c.name) == bare]
+    exact = [c for c in found if _fold(c.name) == _bare(name)]
     pick = exact or found
     return pick[0].id if len(pick) == 1 else None
 
@@ -270,7 +273,8 @@ def _declare(services: Services, principal: Principal, body: DeclareIn) -> Decla
         member = _locked_member(db, principal.member_id)
         if member is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such member")
-        if any(match_key(d.name) == match_key(name) for d in _declared(db, member.id)):
+        # The same name, capitals, spacing and any realm aside; accents count, as they can tell two characters apart.
+        if any(_bare(d.name) == _bare(name) for d in _declared(db, member.id)):
             raise HTTPException(status.HTTP_409_CONFLICT, detail="Already named")
         if body.main:
             # The named row becomes the one main: no claim stands in for it any more.
@@ -361,7 +365,10 @@ def _as_principal(member: Member) -> Principal:
 def _match_everyone(services: Services) -> tuple[list[ClaimOut], int]:
     with services.db() as db:
         owners = db.scalars(select(DeclaredCharacter.member_id).distinct()).all()
-        members = [_as_principal(m) for m in db.scalars(select(Member).where(Member.id.in_(owners)))]
+        # Only members a raid night's role holds now (members.raid_days, kept current by the roster sync with their
+        # nickname): someone who lost their roles or left the server has no nights, and their names wait for their
+        # own visit to /setup, where the claim rules see who they are at that moment.
+        members = [_as_principal(m) for m in db.scalars(select(Member).where(Member.id.in_(owners))) if m.raid_days]
     claims = [claim for principal in members for claim in _resolve(services, principal)]
     with services.db() as db:
         waiting = len(db.scalars(select(DeclaredCharacter.id)).all())

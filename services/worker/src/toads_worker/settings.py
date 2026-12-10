@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -37,3 +37,9 @@ class Settings(BaseSettings):
     # The fresh start (toads_worker.flush): the sync and the backfill skip guild reports that began before this day,
     # and `toads-worker flush-logs` deletes the stored ones. Unset: every report, as before.
     sync_since: date | None = None
+
+    @field_validator("sync_since", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        """`TOADS_SYNC_SINCE=` with nothing after it means no fresh start, as leaving it out does."""
+        return None if isinstance(value, str) and not value.strip() else value
