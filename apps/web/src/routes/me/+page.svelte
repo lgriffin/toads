@@ -157,7 +157,7 @@
     <SpecsCard />
     <ProfessionsCard preview={__PREVIEW__ ? previewMyProfessions : null} />
     <p class="links">
-      <a href="{base}/setup">Your setup: main, specs and alts</a> · <a href="{base}/me/claim">Claim your characters</a> · <a href="{base}/me/settings">Your name and Warcraft Logs key</a>
+      <a href="{base}/setup">Add your characters by name, your main and specs</a> · <a href="{base}/me/claim">Claim your characters</a> · <a href="{base}/me/settings">Your name and Warcraft Logs key</a>
     </p>
   </div>
 

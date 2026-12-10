@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 from pydantic import Field, SecretStr
@@ -33,3 +34,6 @@ class Settings(BaseSettings):
     sync_refresh_minutes: int = Field(default=15, ge=0)
     sync_reserve_percent: int = Field(default=20, ge=0, le=90)
     sync_batch: int = Field(default=0, ge=0)
+    # The fresh start (toads_worker.flush): the sync and the backfill skip guild reports that began before this day,
+    # and `toads-worker flush-logs` deletes the stored ones. Unset: every report, as before.
+    sync_since: date | None = None

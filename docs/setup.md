@@ -22,10 +22,19 @@ The page opens with Gail, the bank toad, beside a note signed by Gally (_gallagh
 - A character the guild's logs know is claimed through the ordinary claim routes, with the usual rules: a name that
   matches the member's Discord nickname is approved at once, anything else waits on the claims panel of their raid
   nights.
-- A character the logs have not seen (a new alt, or a main that has not raided with us) is named by name and class
-  (`POST /api/me/setup/characters`, table `declared_characters`). Each later visit to setup turns any of those the
-  logs now know into a claim, then drops the row. One someone else already holds stays named, for an officer to sort
-  out.
+- A character the logs have not seen (a new alt, or a main that has not raided with us) is named by hand: its first
+  name, its last name if it has one (WoW Forever names can be two words), and its class (`POST
+  /api/me/setup/characters`, table `declared_characters`). After a logs fresh start (ADMIN_GUIDE.md section 14) the
+  search is empty, so this is how everyone adds their characters.
+- **Matching to the logs** (REQ-HUB-ME-009). After each sync the scheduler's `match-characters` job asks the hub
+  (`POST /api/worker/declared-characters/match`) to turn every member's named characters the logs now know into
+  claims, with the usual claim rules and the usual notice to #officers; a visit to setup does the same for that member.
+  A name matches ignoring case, accents, width and spacing, and a `-Realm` ending (as Warcraft Logs writes Name-Realm)
+  is dropped, since the guild's logs store characters by name alone: "lily pad-Spineshatter" finds Lily Pad. When
+  accents alone tell two logged characters apart (Hopscotch and Höpscotch), only the exact spelling matches, and a
+  name that could be either stays named for the member to pick from the search. One someone else already holds stays
+  named, for an officer to sort out. A matched claim is approved at once only when it matches the member's Discord
+  nickname exactly, as at the claim route; anything else waits on the claims panel.
 - **The first main is the member's to name** (`POST /api/me/setup/main`, or `main: true` on a named character) while
   they hold no approved character but that one. It sets `members.main_character_id`, which Me honours once the claim is
   approved, so an alt approved first by nickname never becomes the main by accident. After that, the main changes only
@@ -42,5 +51,6 @@ The page opens with Gail, the bank toad, beside a note signed by Gally (_gallagh
 | `DELETE /api/me/setup/characters/{id}` | drop a named character |
 | `POST /api/me/setup/main` | make a character just claimed the first main |
 | `POST /api/me/setup/done` | finish setup |
+| `POST /api/worker/declared-characters/match` | the worker, with the service token: claim every member's named characters the logs now know |
 
-All need `claim_character` and act on the caller's own member id.
+The member routes need `claim_character` and act on the caller's own member id.

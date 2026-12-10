@@ -11,6 +11,9 @@ of the hour's points kept back for everything else on the key. A report's cost i
 assumes the next one costs as much as the dearest it has imported so far. A run also stops when the hour's points
 reset, so the publish jobs get their turn; the next run picks up the new hour's points. TOADS_SYNC_BATCH, when set,
 caps the reports per run on top of that, and is the cap when Warcraft Logs does not report the rate limit.
+
+TOADS_SYNC_SINCE, once set for a fresh start (toads_worker.flush), makes the sync and the backfill skip every guild
+report that began before that day.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from typing import Any, Protocol
 
 import structlog
@@ -41,6 +45,17 @@ class Raids(Protocol):
     def imported_codes(self) -> set[str]: ...
 
     def analyze_and_save(self, report_id: str, *, progress: Progress | None = None) -> object: ...
+
+
+def since_cutoff(reports: Iterable[dict[str, Any]], since: date | None) -> list[str]:
+    """The codes of the reports that began on or after `since` (UTC), in the order given; every code with no `since`.
+    A report with no start time is kept: the analyzer reads its date when it imports it."""
+    out: list[str] = []
+    for report in reports:
+        start = report.get("start_time")
+        if since is None or not start or datetime.fromtimestamp(int(start) / 1000, UTC).date() >= since:
+            out.append(report["code"])
+    return out
 
 
 def new_report_codes(remote: Iterable[str], known: Iterable[str]) -> list[str]:
@@ -130,7 +145,8 @@ def sync_guild_reports(
         budget = budget or WclBudget(client)
     # Warcraft Logs lists a guild's reports newest first, so the newest raids reach the hub first (FullHistory, for the
     # backfill, lists them oldest first).
-    remote = [r["code"] for r in raids.guild_reports(settings.wcl_guild_id)]
+    # Reports from before the fresh start (TOADS_SYNC_SINCE) are never imported again (toads_worker.flush).
+    remote = since_cutoff(raids.guild_reports(settings.wcl_guild_id), settings.sync_since)
     new = new_report_codes(remote, raids.imported_codes())
     run = _Run(settings, budget)
     for code in new:

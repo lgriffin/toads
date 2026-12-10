@@ -122,6 +122,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     app.include_router(claims.router)
     app.include_router(main_swaps.router)
     app.include_router(setup.router)
+    app.include_router(setup.worker)
     app.include_router(members.router)
     app.include_router(account_router)
     app.include_router(view_as.router)

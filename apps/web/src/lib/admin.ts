@@ -47,7 +47,8 @@ export interface Job {
 
 /** The scheduler's jobs (services/worker, toads-worker schedule) and their default intervals. */
 export const JOBS: readonly Job[] = [
-  { name: 'sync-guild', what: 'Analyse the guild’s new Warcraft Logs reports', every: '60 minutes' },
+  { name: 'sync-guild', what: 'Analyse the guild’s new Warcraft Logs reports', every: '15 minutes' },
+  { name: 'match-characters', what: 'Claim characters members named by hand once the logs know them', every: '30 minutes' },
   { name: 'publish-home', what: 'Analyzer widgets on the hub home', every: '30 minutes' },
   { name: 'publish-performance', what: 'Each member’s number against the role median', every: '30 minutes' },
   { name: 'publish-badges', what: 'toads badges', every: '30 minutes' },

@@ -331,6 +331,7 @@ def test_sql_directory_reads_as_empty_before_the_worker_creates_the_table(
     directory, _ = sql_characters
     assert directory.name_of(1) is None
     assert directory.search("hop") == []
+    assert directory.find("Hopscotch") == []
 
 
 def test_sql_directory_reads_wcl_stores_characters(sql_characters: tuple[SqlCharacters, Engine]) -> None:
@@ -349,3 +350,7 @@ def test_sql_directory_reads_wcl_stores_characters(sql_characters: tuple[SqlChar
     assert directory.search("o_") == [Character(3, "Ho_p", "Mage")]  # LIKE wildcards are matched literally
     assert directory.search(" h ") == []
     assert directory.search("\uff28\uff4f\uff50") == directory.search("hop")  # full-width "Hop"
+    # Names typed by hand match ignoring case, accents and a realm (REQ-HUB-ME-009).
+    assert directory.find("HÖPSCOTCH-Spineshatter") == [Character(1, "Hopscotch", "Priest")]
+    assert directory.find("Nobody") == []
+    assert directory.find("-Spineshatter") == []

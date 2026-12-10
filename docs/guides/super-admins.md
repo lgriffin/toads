@@ -63,6 +63,11 @@ The Admin console also links each integration (Warcraft Logs, the Discord bots, 
 lists what the hub refreshes on a schedule and how often. Setting up or fixing an integration is a server job; see
 [ADMIN_GUIDE.md](../../ADMIN_GUIDE.md).
 
+To start the Logs over from a date (launch night, say), the server's `scripts/flush-logs.sh` deletes the older guild
+raids and what was built from them after taking a backup, and keeps members, claims and everything else
+([ADMIN_GUIDE.md section 14](../../ADMIN_GUIDE.md#14-fresh-start-for-the-logs)). Members then add their characters by
+name on `/setup`, and the hub claims each one after its first raid with the guild.
+
 ## Good to know
 
 - Every grant, revoke, token, badge tie and View as is on the audit log with your name.

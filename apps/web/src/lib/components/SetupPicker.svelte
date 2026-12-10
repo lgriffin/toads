@@ -1,9 +1,11 @@
 <script lang="ts">
   import { characterQuery, MIN_CHARACTER_QUERY, type CharacterMatch } from '$lib/api';
+  import { characterName } from '$lib/setup';
   import { CLASSES } from '$lib/comp';
 
   // One setup step's character picker: search the guild's logs by name and pick a match, or, when the character has
-  // not raided with us yet, name it with its class. `id` keeps the step's fields apart from the other picker's.
+  // not raided with us yet, name it by its first and last name and its class; the hub claims it for them on its first
+  // logged raid. `id` keeps the step's fields apart from the other picker's.
   let {
     id,
     action,
@@ -34,6 +36,7 @@
   let searchFailed = $state(false);
   let naming = $state(false);
   let name = $state('');
+  let lastName = $state('');
   let wowClass = $state('');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -62,16 +65,19 @@
 
   function startNaming() {
     naming = true;
-    name = characterQuery(query);
+    const [first = '', ...rest] = characterQuery(query).split(' ');
+    name = first;
+    lastName = rest.join(' ');
   }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    const n = characterQuery(name);
+    const n = characterName(name, lastName);
     if (n.length < MIN_CHARACTER_QUERY || !wowClass) return;
     if (!(await onname(n, wowClass))) return;
     naming = false;
     name = '';
+    lastName = '';
     wowClass = '';
     query = '';
     matches = [];
@@ -110,8 +116,12 @@
   {#if naming}
     <form class="name" onsubmit={submit}>
       <div class="field">
-        <label for="{id}-name">Name in game</label>
-        <input id="{id}-name" autocomplete="off" maxlength="64" bind:value={name} disabled={busy} required />
+        <label for="{id}-name">First name</label>
+        <input id="{id}-name" autocomplete="off" maxlength="40" bind:value={name} disabled={busy} required />
+      </div>
+      <div class="field">
+        <label for="{id}-last">Last name <span class="hint">if it has one</span></label>
+        <input id="{id}-last" autocomplete="off" maxlength="23" bind:value={lastName} disabled={busy} />
       </div>
       <div class="field">
         <label for="{id}-class">Class</label>
@@ -121,14 +131,14 @@
         </select>
       </div>
       <div class="actions">
-        <button class="btn primary" type="submit" disabled={busy || characterQuery(name).length < MIN_CHARACTER_QUERY || !wowClass}>Add it</button>
+        <button class="btn primary" type="submit" disabled={busy || characterName(name, lastName).length < MIN_CHARACTER_QUERY || !wowClass}>Add it</button>
         <button class="btn" type="button" onclick={() => (naming = false)}>Cancel</button>
       </div>
     </form>
   {:else}
     <p class="new">
       <button type="button" class="link" disabled={busy} onclick={startNaming}>Not in the list? Add it by name and class</button>
-      <span class="hint">for a new character, or one that hasn't raided with us yet</span>
+      <span class="hint">for a new character, or one that hasn't raided with us yet; we match it to the logs once it raids</span>
     </p>
   {/if}
 </div>

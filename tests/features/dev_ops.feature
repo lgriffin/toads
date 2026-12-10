@@ -39,3 +39,14 @@ Feature: DEV OPS
     And the third oldest of them fails to analyse
     When the backfill runs
     Then the other 4 reports are stored, oldest first, after waiting for the rate limit to reset 2 times
+
+  @ears_event_driven @maintainer @phase_2_3
+  Scenario: REQ-DEV-OPS-007 When a super admin runs the logs flush, it shall delete the guild's raids from before the fresh-start date with every row stored for them and the hub pages built from them, keeping members, claims, other guilds' raids and the characters members hold, shall only count what it would delete unless confirmed, and the sync shall not import those raids again
+    Given the guild's stored raids from 1 and 9 December, another guild's reference raid, and a claimed character who raided only on 1 December
+    And the fresh start is set to 9 December
+    When the flush runs without confirming
+    Then it counts 1 guild raid to delete and deletes nothing
+    When the flush runs confirmed
+    Then the raid from 1 December, its rows and its Logs page are gone, and the raid from 9 December and the reference raid are kept
+    And the claimed character is kept and a character with no raids left that nobody holds is gone
+    And the sync skips a guild report from 1 December on Warcraft Logs
