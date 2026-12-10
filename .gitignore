@@ -30,3 +30,4 @@ infra/certs/*.csr
 apps/desktop/dist/
 apps/desktop/release/
 apps/desktop/static/shared/
+.svelte-kit/
