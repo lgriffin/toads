@@ -53,11 +53,16 @@ export interface MatchResult {
 export function matchMessage(name: string, m: MatchResult): string {
   switch (m.result) {
     case 'claimed':
-      return m.claim?.status === 'pending'
-        ? `Found ${name} in the raid logs. It's yours once an officer approves it, then its raids and stats show on Me.`
-        : `Found ${name} in the raid logs. Its raids and stats are on Me.`;
+      switch (m.claim?.status) {
+        case 'pending':
+          return `Found ${name} in the raid logs. It's yours once an officer approves it, then its raids and stats show on Me after the hub's next refresh.`;
+        case 'rejected':
+          return `Found ${name} in the raid logs, but an officer turned down your claim to it. Ask an officer if it's yours.`;
+        default:
+          return `Found ${name} in the raid logs. It's yours; its raids and stats show on Me after the hub's next refresh.`;
+      }
     case 'not_in_logs':
-      return `${name} isn't in the guild's raid logs yet. We'll keep checking after each raid, or try again later.`;
+      return `${name} isn't in the guild's raid logs yet. Once it has raided with us, press Match to raid logs again.`;
     case 'ambiguous':
       return `${name} could be two characters in the raid logs. Search for it above and pick the right one.`;
     case 'held':

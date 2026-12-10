@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from hub_db import AuditEntry, DeclaredCharacter, Member
 from sqlalchemy import select, update
+from toads_api.notify import OFFICERS_OUTBOX
 from toads_api.testing.fake_discord import FakeUser
 
 from conftest import HUB, Hub
@@ -273,3 +274,21 @@ def test_a_matched_main_is_claimed_and_named_main(hub: Hub) -> None:
     answer = hub.post(f"/api/me/setup/characters/{row['declared']['id']}/match", sid).json()
     assert (answer["result"], answer["claim"]["status"]) == ("claimed", "approved")
     assert hub.get("/api/me/setup", sid).json()["main"] == {"name": "Tadpole", "status": "approved"}
+
+
+def test_match_reports_a_claim_the_member_already_has_without_asking_officers_again(hub: Hub) -> None:
+    sid = hub.login(hub.user(("wed", "raider")))
+    row = _named(hub, sid, "Tadpole")
+    hub.characters.names[9] = "Tadpole"
+    claim = hub.post("/api/claims", sid, {"character_id": 9}).json()
+    admin = hub.login(hub.user(("global", "officer")))
+    hub.post(f"/api/days/wed/claims/{claim['id']}/reject", admin, {"reason": "not yours"})
+
+    def count() -> int:
+        n: int = hub.client.portal.call(hub.redis.llen, OFFICERS_OUTBOX)
+        return n
+
+    before = count()
+    answer = hub.post(f"/api/me/setup/characters/{row}/match", sid).json()
+    assert (answer["result"], answer["claim"]["status"]) == ("claimed", "rejected")
+    assert count() == before

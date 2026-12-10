@@ -634,7 +634,7 @@ Members find their character by name on `/me/claim`; the hub knows who they are 
 names come from wcl-store's character list, which the worker fills as it analyses the guild's raids, so a character
 shows up after its first logged raid. Any member, raid night role or not, can also add a character by name on
 `/setup` before it has raided (most alts never do) and press **Match to raid logs** once it has; the scheduler also
-matches them after each sync for members on a raid night. A name matching the member's Discord nickname is approved at once; the rest
+matches them after each sync for members on a raid night. A name matching the member's Discord nickname is approved at once for members on a raid night; the rest
 wait on **Officers > Character claims** (`/officers/claims`) and in each night's own officer section. A claim waits for
 the officers of every raid night the claimant's Discord roles put them on now (their night Toad role, refreshed when
 they sign in), so moving a member to another night moves their pending claims with them. Global officers and super

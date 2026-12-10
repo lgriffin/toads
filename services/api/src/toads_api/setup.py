@@ -402,7 +402,8 @@ class MatchOneOut(BaseModel):
     claim: ClaimOut | None = None
 
 
-def _match_one(services: Services, principal: Principal, row_id: int) -> MatchOneOut:
+def _match_one(services: Services, principal: Principal, row_id: int) -> tuple[MatchOneOut, bool]:
+    """The result, and whether it made a new claim (which #officers hears about)."""
     with services.db() as db:
         row = db.get(DeclaredCharacter, row_id)
         if row is None or row.member_id != principal.member_id:
@@ -410,14 +411,23 @@ def _match_one(services: Services, principal: Principal, row_id: int) -> MatchOn
         name = row.name
     found = _candidates(services, name)
     if not found:
-        return MatchOneOut(result="not_in_logs")
+        return MatchOneOut(result="not_in_logs"), False
     if len(found) > 1:
-        return MatchOneOut(result="ambiguous")
+        return MatchOneOut(result="ambiguous"), False
     made = _settle(services, principal, row_id, found[0])
+    if made is not None:
+        return MatchOneOut(result="claimed", claim=made), True
     with services.db() as db:
         if db.get(DeclaredCharacter, row_id) is not None:
-            return MatchOneOut(result="held")
-    return MatchOneOut(result="claimed", claim=made)
+            return MatchOneOut(result="held"), False
+        # Already theirs (claimed from the search, or settled by the scheduler): report that claim as it stands,
+        # pending, approved or turned down.
+        mine = db.scalar(
+            select(CharacterClaim).where(
+                CharacterClaim.character_id == found[0], CharacterClaim.member_id == principal.member_id
+            )
+        )
+        return MatchOneOut(result="claimed", claim=None if mine is None else ClaimOut.model_validate(mine)), False
 
 
 @router.post("/api/me/setup/characters/{row_id}/match")
@@ -425,7 +435,7 @@ async def match_named_character(row_id: int, principal: Claimant, services: Hub)
     """ "Match to raid logs" (REQ-HUB-ME-010): the member asks now, rather than waiting for the scheduler's next run.
     A match becomes their claim with the usual rules, and the character's raids and stats follow once it is
     approved."""
-    result = await anyio.to_thread.run_sync(_match_one, services, principal, row_id)
-    if result.claim is not None:
+    result, new = await anyio.to_thread.run_sync(_match_one, services, principal, row_id)
+    if new and result.claim is not None:
         await _notify(services, [result.claim])
     return result

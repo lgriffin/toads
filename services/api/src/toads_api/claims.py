@@ -102,7 +102,10 @@ def claim_character(services: Services, principal: Principal, character_id: int)
         if claim is None:
             claim = CharacterClaim(character_id=character_id, member_id=principal.member_id, character_name=name)
             db.add(claim)
-        auto = names_match(name, principal.display_name)
+        # A matching nickname approves at once only for someone with a raid night (or a global officer): a member
+        # with neither could rename themselves to take another player's character, so theirs waits for an officer.
+        trusted = principal.home_day() is not None or principal.global_officer
+        auto = trusted and names_match(name, principal.display_name)
         claim.member_id = principal.member_id
         claim.character_name = name
         claim.raid_day_id = principal.home_day()

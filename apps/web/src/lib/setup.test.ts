@@ -19,9 +19,10 @@ describe('setup', () => {
   it('says what Match to raid logs found, in each case', () => {
     const claimed = (status: Claim['status']) => ({ result: 'claimed' as const, claim: claim(1, 'Mossback', status) });
     expect(matchMessage('Mossback', claimed('pending'))).toMatch(/once an officer approves it/);
-    expect(matchMessage('Mossback', claimed('approved'))).toMatch(/raids and stats are on Me/);
-    expect(matchMessage('Mossback', { result: 'claimed', claim: null })).toMatch(/raids and stats are on Me/);
-    expect(matchMessage('Mossback', { result: 'not_in_logs', claim: null })).toMatch(/isn't in the guild's raid logs yet/);
+    expect(matchMessage('Mossback', claimed('approved'))).toMatch(/It's yours; its raids and stats show on Me/);
+    expect(matchMessage('Mossback', claimed('rejected'))).toMatch(/turned down your claim/);
+    expect(matchMessage('Mossback', { result: 'claimed', claim: null })).toMatch(/It's yours; its raids and stats show on Me/);
+    expect(matchMessage('Mossback', { result: 'not_in_logs', claim: null })).toMatch(/isn't in the guild's raid logs yet\. Once it has raided with us, press Match/);
     expect(matchMessage('Mossback', { result: 'ambiguous', claim: null })).toMatch(/two characters/);
     expect(matchMessage('Mossback', { result: 'held', claim: null })).toMatch(/Ask an officer/);
   });

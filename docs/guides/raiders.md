@@ -81,7 +81,8 @@ in the "Tonight" view before invites.
 ### Characters, specs and professions
 
 - **Claim a character** (also at `/me/claim`): search for the character by name. A character whose name matches your
-  Discord nickname is approved straight away; anything else waits for an officer of your raid night to approve it.
+  Discord nickname is approved straight away if you raid on a night; anything else waits for an officer of your raid
+  night (or the guild's officers if you have none) to approve it.
   Approved characters carry your performance and badges.
 - **Your main** is the first character an officer approved for you. To change it, open the alt and press
   **Make <name> my main**. An officer of your night approves the swap; you can withdraw it while it waits, and if they

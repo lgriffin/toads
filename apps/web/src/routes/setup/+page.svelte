@@ -101,6 +101,8 @@
       await load();
     } catch (e) {
       say(setupError(e));
+      // The character may have been settled meanwhile (after each sync, for raid-night members): show what is true now.
+      await load().catch(() => {});
     } finally {
       busy = false;
     }
@@ -168,7 +170,7 @@
       {#if setup.main_open}
         <p class="muted">
           {setup.main ? 'Picked the wrong one? Pick again.' : 'The character you raid as most. Find it in the guild’s logs, or add it if it hasn’t raided with us yet.'}
-          A name that matches your Discord nickname is approved at once; any other waits for an officer of your raid night (or the guild’s officers if you have none).
+          If you raid on a night, a name that matches your Discord nickname is approved at once; any other claim waits for an officer of your raid night (or the guild’s officers if you have none).
         </p>
         <SetupPicker id="main" action="This is my main" heldAction="Make it my main" {busy} {mine} search={backend.search} onpick={pickMain} onname={nameMain} />
       {:else}
@@ -183,7 +185,7 @@
 
     <li class="card step" aria-labelledby="alts-h">
       <h2 id="alts-h">Your alts</h2>
-      <p class="muted">Every other character of yours, raided with us or not, so your raids, badges and bank requests follow you whichever one you log. Add one that hasn’t raided by name; once it has, press <strong>Match to raid logs</strong> (we also check after every raid).</p>
+      <p class="muted">Every other character of yours, raided with us or not, so your raids, badges and bank requests follow you whichever one you log. Add one that hasn’t raided by name; once it has, press <strong>Match to raid logs</strong> (for raid-night members we also check after every raid).</p>
       {#if alts.length}
         <ul class="alts">
           {#each alts as alt (alt.key)}

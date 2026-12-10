@@ -89,6 +89,17 @@ def test_a_plain_member_claims_and_the_global_tier_decides(hub: Hub) -> None:
     assert [c["id"] for c in hub.get("/api/admin/claims", admin).json()] == [claim["id"]]
 
 
+@pytest.mark.security
+def test_a_member_with_no_night_waits_even_when_the_nickname_matches(hub: Hub) -> None:
+    # Anyone can rename themselves on Discord; without a raid night that is no proof the character is theirs.
+    sid = hub.login(hub.user(nick="Hopscotch"))
+    claim = hub.post("/api/claims", sid, {"character_id": 1}).json()
+    assert (claim["status"], claim["raid_day_id"]) == ("pending", None)
+    admin = hub.login(hub.user(("global", "officer"), nick="Toadstool"))
+    hub.characters.names[10] = "Toadstool"
+    assert hub.post("/api/claims", admin, {"character_id": 10}).json()["status"] == "approved"
+
+
 def test_unknown_character_is_404(hub: Hub) -> None:
     sid = hub.login(hub.user(("wed", "raider")))
     assert hub.post("/api/claims", sid, {"character_id": 99}).status_code == 404

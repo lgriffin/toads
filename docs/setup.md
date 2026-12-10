@@ -22,8 +22,9 @@ The page opens with Gail, the bank toad, beside a note signed by Gally (_gallagh
 ## Characters
 
 - A character the guild's logs know is claimed through the ordinary claim routes, with the usual rules: a name that
-  matches the member's Discord nickname is approved at once, anything else waits on the claims panel of their raid
-  nights.
+  matches the member's Discord nickname is approved at once for a member on a raid night (or a global officer),
+  anything else waits on the claims panel of their raid nights, or the global officers' for a member with none (a
+  Discord nickname anyone can change is no proof without a night).
 - A character the logs have not seen (a new alt, or a main that has not raided with us) is named by hand: its first
   name, its last name if it has one (WoW Forever names can be two words), and its class (`POST
   /api/me/setup/characters`, table `declared_characters`). After a logs fresh start (ADMIN_GUIDE.md section 14) the
