@@ -6,11 +6,12 @@ import sys
 from redis import Redis
 from rq import Worker
 
-from toads_worker import schedule
+from toads_worker import flush, schedule
 from toads_worker.jobs.badges import publish_badges
 from toads_worker.jobs.characters import publish_character_pages
 from toads_worker.jobs.home import publish_home_page
 from toads_worker.jobs.logs import publish_logs
+from toads_worker.jobs.matching import match_characters
 from toads_worker.jobs.performance import publish_performance
 from toads_worker.jobs.reference import publish_reference_page
 from toads_worker.jobs.sheets import import_raid_sheets
@@ -62,6 +63,13 @@ def main() -> None:
         code = parse_report_input(sys.argv[2])
         analysis = raid_service(settings).analyze_and_save(code, progress=_progress)
         print(json.dumps({"imported": code, "title": analysis.metadata.title}, indent=2))
+        return
+    if sys.argv[1:2] == ["flush-logs"]:
+        # The fresh start for the logs: a dry run that prints counts, or with --confirm the deletes themselves.
+        sys.exit(flush.cli(settings, sys.argv[2:], print))
+    if sys.argv[1:] == ["match-characters"]:
+        # Turn the characters members named by hand into claims, for those the guild's logs now know.
+        print(json.dumps(match_characters(settings), indent=2))
         return
     if sys.argv[1:] == ["schedule"]:
         # The scheduler container: runs the jobs above on their intervals (toads_worker.schedule).

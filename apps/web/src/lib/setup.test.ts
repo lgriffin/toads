@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, type Claim } from './api';
 import { previewSetup } from './preview/setup-fake';
-import { WELCOME, altsOf, setupError, type SetupState } from './setup';
+import { WELCOME, altsOf, characterName, setupError, type SetupState } from './setup';
 
 const claim = (id: number, name: string, status: Claim['status']): Claim => ({
   id,
@@ -16,6 +16,12 @@ const claim = (id: number, name: string, status: Claim['status']): Claim => ({
 const state = (over: Partial<SetupState> = {}): SetupState => ({ done: false, main: null, declared: [], main_open: true, ...over });
 
 describe('setup', () => {
+  it('names a character by first name, or first and last name, trimmed and single spaced', () => {
+    expect(characterName('  Big ', ' Toad  ')).toBe('Big Toad');
+    expect(characterName('Hopscotch')).toBe('Hopscotch');
+    expect(characterName('Hopscotch', '   ')).toBe('Hopscotch');
+  });
+
   it('welcomes from Gally and the officers to the Pond, never anything else', () => {
     expect(WELCOME.heading).toBe('Welcome to the Pond');
     expect(WELCOME.signoff).toBe('Gally and the officers');

@@ -6,6 +6,7 @@
 import {
   ApiError,
   call,
+  characterQuery,
   createClaim,
   isViewAsRefusal,
   listClaims,
@@ -120,6 +121,13 @@ export const MAIN_STATUS: Record<MainStatus, string> = {
   pending: 'Your main, waiting for an officer to approve the claim',
   not_in_logs: 'Your main, waiting for its first logged raid with the guild'
 };
+
+/**
+ * The name a member types by hand, from its first and last name (WoW Forever names can be two words; a Classic name
+ * is the first alone), trimmed and single spaced. The hub matches it to the guild's logs ignoring case, accents and
+ * spacing, and drops a "-Realm" ending (docs/setup.md).
+ */
+export const characterName = (first: string, last = '') => characterQuery(`${first} ${last}`);
 
 /** What to tell a member when a setup call fails. */
 export function setupError(e: unknown): string {

@@ -39,10 +39,23 @@ class CharacterDirectory(Protocol):
         shorter than MIN_QUERY."""
         ...
 
+    def find(self, name: str) -> list[Character]:
+        """Characters whose name matches `name` ignoring case, accents and spacing (`match_key`)."""
+        ...
+
 
 def _fold(s: str) -> str:
     """Width- and case-folded, trimmed, with runs of whitespace as one space (WoW Forever names can be two words)."""
     return " ".join(unicodedata.normalize("NFKC", s).split()).casefold()
+
+
+def match_key(name: str) -> str:
+    """How a name a member typed is matched to the logs: case, accents, width and spacing ignored, so "hopscotch",
+    "Höpscotch" and "HOPSCOTCH" meet, and "Big  Toad" is "Big Toad". A "-Realm" suffix (Name-Realm, as Warcraft Logs
+    writes it) is dropped: the guild's logs store characters by name alone."""
+    name = unicodedata.normalize("NFKC", name).split("-", 1)[0]
+    stripped = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    return _fold(stripped)
 
 
 def _ranked(found: list[Character], query: str) -> list[Character]:
@@ -64,6 +77,10 @@ class InMemoryCharacters:
             return []
         found = [Character(cid, n, self.classes.get(cid, "")) for cid, n in self.names.items() if q in _fold(n)]
         return _ranked(found, query)
+
+    def find(self, name: str) -> list[Character]:
+        key = match_key(name)
+        return [Character(cid, n, self.classes.get(cid, "")) for cid, n in self.names.items() if match_key(n) == key]
 
 
 # wcl-store's table as far as the claim flow needs it (wcl_store.postgres.schema.characters). Never created from here.
@@ -97,6 +114,15 @@ class SqlCharacters:
         cols = (_characters.c.id, _characters.c.name, _characters.c.player_class)
         found = self._rows(select(*cols).where(_characters.c.id == character_id))
         return found[0].name if found else None
+
+    def find(self, name: str) -> list[Character]:
+        # Accents cannot be ignored in portable SQL, and a guild's characters number in the thousands at most: read
+        # them all and compare in Python.
+        key = match_key(name)
+        if not key:
+            return []
+        stmt = select(_characters.c.id, _characters.c.name, _characters.c.player_class)
+        return [c for c in self._rows(stmt) if match_key(c.name) == key]
 
     def search(self, query: str) -> list[Character]:
         q = " ".join(query.split())

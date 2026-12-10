@@ -31,8 +31,9 @@ environment or secret store only.
 11. [Routine operations](#11-routine-operations)
 12. [Rotating secrets](#12-rotating-secrets)
 13. [Backups and restore](#13-backups-and-restore)
-14. [Troubleshooting](#14-troubleshooting)
-15. [Known limitations](#15-known-limitations)
+14. [Fresh start for the logs](#14-fresh-start-for-the-logs)
+15. [Troubleshooting](#15-troubleshooting)
+16. [Known limitations](#16-known-limitations)
 
 ## 1. What runs where
 
@@ -268,10 +269,11 @@ The bank bot's token must differ from the hub service token: only the bank bot m
 | `TOADS_HUB_API_URL` | no | `http://api:8000` | Where the worker posts results. |
 | `TOADS_HUB_SERVICE_TOKEN` | no | empty | The shared service token; the publish jobs need it. Secret. |
 | `TOADS_RAID_SHEETS_CONFIG` | no | `config/raid_sheets.yaml` | Raid sheets file. |
-| `TOADS_HUB_REFRESH_MINUTES` | no | `30` | Scheduler: publish-home, publish-performance, publish-badges, publish-characters, publish-reference and publish-logs. `0` turns them off. |
+| `TOADS_HUB_REFRESH_MINUTES` | no | `30` | Scheduler: match-characters (characters members named by hand, claimed once the logs know them), publish-home, publish-performance, publish-badges, publish-characters, publish-reference and publish-logs. `0` turns them off. |
 | `TOADS_SHEETS_REFRESH_MINUTES` | no | `360` | Scheduler: import-sheets, only when the sheets file exists. `0` turns it off. |
 | `TOADS_SYNC_REFRESH_MINUTES` | no | `15` | Scheduler: sync-guild, which analyses the guild's new Warcraft Logs reports. Off until `TOADS_WCL_CLIENT_ID` and `TOADS_WCL_GUILD_ID` are set; `0` turns it off. [docs/logs-analysis.md](docs/logs-analysis.md) |
 | `TOADS_SYNC_RESERVE_PERCENT` | no | `20` | The share of the guild key's hourly Warcraft Logs points the sync leaves unspent for officer imports and anything else on the key. Each run imports new reports, newest first, until the next one would eat into it. |
+| `TOADS_SYNC_SINCE` | no | empty | The fresh start: a date (`YYYY-MM-DD`). The sync and the backfill skip guild reports that began before it, and `toads-worker flush-logs` deletes the stored ones ([section 14](#14-fresh-start-for-the-logs)). Empty means every report. |
 | `TOADS_SYNC_BATCH` | no | `0` | An optional cap on reports per sync run on top of the rate limit; failed ones do not count. `0` means no cap. Used as the cap (`10` when `0`) if Warcraft Logs does not report the rate limit. |
 
 ### Toad Bot (`services/bot/.env`, `toads-bot`)
@@ -656,7 +658,7 @@ sign-in is known). See `docs/sign-ins.md`.
 
 The scheduler does this every 30 minutes, and imports new guild reports every 15 minutes, as many as the guild key's
 Warcraft Logs rate limit allows. To run a job now, in the worker image: `toads-worker sync`, `backfill`,
-`analyse <report code or URL>`, `publish-home`, `publish-performance`, `publish-badges`, `publish-characters`,
+`analyse <report code or URL>`, `match-characters`, `publish-home`, `publish-performance`, `publish-badges`, `publish-characters`,
 `publish-reference`, `publish-logs` or `import-sheets`
 (for example `docker compose -f infra/docker-compose.yml run --rm worker toads-worker publish-home`).
 
@@ -908,7 +910,50 @@ the off-server copy alone with its env files, checks that a tampered snapshot is
 a snapshot whose migration fails is rolled back, and rebuilds an empty server from the off-server copy.
 Run it yourself with `bash tests/backup/drill.sh` (needs Docker).
 
-## 14. Troubleshooting
+## 14. Fresh start for the logs
+
+`scripts/flush-logs.sh` gives the Logs a fresh start, for example on launch night: it deletes the guild's raids from
+before a date you choose, everything the analyzer stored for them (fights, per-player numbers, uptimes) and the pages
+the hub built from them (Logs, the analyzer widgets, Me's performance, badges and "Your raids", the reference lists
+and the comparisons of those raids). The scheduler rebuilds those pages from the raids that are left on its next turn.
+
+It keeps members and accounts, Discord identity, character claims and named characters, main swaps, role badges,
+awards, officer grants, assignments, strategy docs, loot priority, recruitment, raid sheets, the bank, and other
+guilds' (reference) raids. A character someone has claimed keeps its place, so their next logged raid lands on it;
+any other character left with no raids goes, so the claim search starts empty and members name their characters by
+hand on `/setup` (docs/setup.md). The hub claims a named character for its owner after the first sync that sees it.
+
+On the server, after the deploy that ships it:
+
+1. Choose the first raid day to keep, and set it in `services/worker/.env`. For a launch on 9 December 2026:
+
+   ```bash
+   cd /opt/toads
+   echo 'TOADS_SYNC_SINCE=2026-12-09' | sudo -u toads tee -a services/worker/.env
+   ```
+
+   Without it the script refuses: the next sync would import the old raids again. It also refuses a date that is not a real day, and waits for any deploy that is running. From now on the sync and the
+   backfill skip every guild report that began before that day (an officer can still analyse one by hand).
+
+2. A dry run. It changes nothing and prints how many guild raids go and stay, and the rows each table would lose:
+
+   ```bash
+   sudo -iu toads /opt/toads/scripts/flush-logs.sh
+   ```
+
+3. The flush itself. It takes a backup first (`backup.sh pre-flush-logs`; with off-server copies on, that one goes
+   off the server too), stops the worker and the scheduler, deletes everything in one transaction, and starts both
+   again so they read the new setting:
+
+   ```bash
+   sudo -iu toads /opt/toads/scripts/flush-logs.sh --confirm
+   ```
+
+The Logs page, Me and the widgets fill again from the raids left within half an hour (or run the publish jobs by hand,
+[section 11](#refresh-hub-data-by-hand)). To undo it, restore the `pre-flush-logs` snapshot
+([Rewind to a night](#rewind-to-a-night)) and remove `TOADS_SYNC_SINCE`.
+
+## 15. Troubleshooting
 
 | Symptom | Likely cause |
 | --- | --- |
@@ -930,7 +975,7 @@ Run it yourself with `bash tests/backup/drill.sh` (needs Docker).
 | Claim search finds nobody | The worker has not analysed a raid yet, so wcl-store's character list is empty. |
 | `429` when redeeming a token | Five refused tries in 15 minutes; wait for the window to pass. |
 
-## 15. Known limitations
+## 16. Known limitations
 
 - **Bot bridge queue is in memory** ([#25](https://github.com/lgriffin/toads/issues/25)). Actions waiting for a kit bot
   (bank DMs and posts) are lost if the API restarts before the bot pulls them, and ToadsBank will not resend an event

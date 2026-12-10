@@ -124,6 +124,13 @@ Sign in to https://toads.gg and open `/logs`: the analyzer widgets should show t
 character on `/me/claim` to see your own raids and badges there; a claim matching your Discord nickname is
 approved at once, otherwise approve it in the Officers console.
 
+### A fresh start
+
+To start the Logs over from a date (launch night, for example), set `TOADS_SYNC_SINCE=YYYY-MM-DD` in
+`services/worker/.env` and run `scripts/flush-logs.sh`: a dry run first, then `--confirm`, which takes a backup and
+deletes the guild's raids from before that date and the pages built from them. From then on the sync and the backfill
+skip reports from before that date. ADMIN_GUIDE.md section 14 has the steps and what is kept.
+
 ## 6. Optional: the reference comparison login
 
 Comparing guild raids with another guild's report needs a Warcraft Logs **user** login on the guild's behalf; your own

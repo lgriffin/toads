@@ -3,8 +3,8 @@ seen yet (REQ-HUB-ME-007, docs/setup.md)."""
 
 from __future__ import annotations
 
-from hub_db import AuditEntry, DeclaredCharacter
-from sqlalchemy import select
+from hub_db import AuditEntry, DeclaredCharacter, Member
+from sqlalchemy import select, update
 from toads_api.testing.fake_discord import FakeUser
 
 from conftest import HUB, Hub
@@ -184,3 +184,55 @@ def test_naming_a_logged_main_clears_an_earlier_named_one(hub: Hub) -> None:
 def test_an_officer_granted_or_super_admin_member_meets_setup_at_sign_in(hub: Hub) -> None:
     officer = hub.user(("wed", "officer"))
     assert _land(hub, officer) == f"{HUB}/setup"
+
+
+# ---------------------------------------------------------------- REQ-HUB-ME-009: matched after each sync
+
+WORKER = {"Authorization": "Bearer test-service-token"}
+MATCH = "/api/worker/declared-characters/match"
+
+
+def test_matching_needs_the_service_token(hub: Hub) -> None:
+    assert hub.client.post(MATCH).status_code == 401
+    assert hub.client.post(MATCH, headers={"Authorization": "Bearer nope"}).status_code == 401
+
+
+def test_a_name_matching_the_nickname_is_approved_and_nights_follow_the_member(hub: Hub) -> None:
+    sid = hub.login(hub.user(("sun", "raider"), nick="Big Toad"))
+    hub.post("/api/me/setup/characters", sid, {"name": "big  toad", "wow_class": "warrior", "main": True})
+    hub.characters.names[12] = "Big Toad"
+    assert hub.client.post(MATCH, headers=WORKER).json() == {"claimed": 1, "waiting": 0}
+    (claim,) = hub.get("/api/claims", sid).json()
+    assert (claim["character_name"], claim["status"], claim["raid_day_id"]) == ("Big Toad", "approved", "sun")
+    assert hub.get("/api/me/setup", sid).json()["main"] == {"name": "Big Toad", "status": "approved"}
+
+
+def test_the_exact_spelling_wins_when_accents_tell_two_apart(hub: Hub) -> None:
+    sid = hub.login(hub.user(("wed", "raider")))
+    r = hub.post("/api/me/setup/characters", sid, {"name": "HÖPSCOTCH-Spineshatter", "wow_class": "rogue"})
+    assert r.json()["claim"]["character_name"] == "Höpscotch"
+    assert (
+        hub.post("/api/me/setup/characters", sid, {"name": "croák", "wow_class": "mage"}).json()["claim"][
+            "character_name"
+        ]
+        == "Croak"
+    )
+
+
+def test_the_same_name_with_a_realm_is_already_named_but_accents_count(hub: Hub) -> None:
+    sid = hub.login(hub.user(("wed", "raider")))
+    assert hub.post("/api/me/setup/characters", sid, {"name": "Tadpole", "wow_class": "druid"}).status_code == 201
+    r = hub.post("/api/me/setup/characters", sid, {"name": "TADPOLE-Spineshatter", "wow_class": "druid"})
+    assert r.status_code == 409
+    # Accents can tell two characters apart, so the accented spelling is a name of its own.
+    assert hub.post("/api/me/setup/characters", sid, {"name": "Tádpole", "wow_class": "druid"}).status_code == 201
+
+
+def test_members_with_no_raid_night_now_wait_for_their_own_visit(hub: Hub) -> None:
+    sid = hub.login(hub.user(("wed", "raider"), nick="Newt"))
+    hub.post("/api/me/setup/characters", sid, {"name": "Newt", "wow_class": "mage"})
+    with hub.db() as db, db.begin():
+        db.execute(update(Member).values(raid_days=[]))
+    hub.characters.names[13] = "Newt"
+    assert hub.client.post(MATCH, headers=WORKER).json() == {"claimed": 0, "waiting": 1}
+    assert hub.get("/api/claims", sid).json() == []

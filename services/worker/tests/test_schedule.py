@@ -33,6 +33,7 @@ def test_default_jobs_sync_every_quarter_hour_and_refresh_the_hub_every_half_hou
     jobs = schedule.jobs_for(_settings(tmp_path))
     assert [(j.name, j.every_seconds) for j in jobs] == [
         ("sync-guild", 900.0),
+        ("match-characters", 1800.0),
         ("publish-home", 1800.0),
         ("publish-performance", 1800.0),
         ("publish-badges", 1800.0),
@@ -135,6 +136,7 @@ def default_scheduler(tmp_path: Path, ops: dict[str, Any], monkeypatch: pytest.M
     monkeypatch.setattr(schedule, "publish_character_pages", publisher("characters"))
     monkeypatch.setattr(schedule, "publish_reference_page", publisher("reference"))
     monkeypatch.setattr(schedule, "publish_logs", publisher("logs"))
+    monkeypatch.setattr(schedule, "match_characters", publisher("matching"))
     monkeypatch.setattr(schedule, "sync_guild_reports", lambda _settings: {"imported": []})
     ops.update(jobs=schedule.jobs_for(_settings(tmp_path, sync_refresh_minutes=60)), published=published, hub_up=hub_up)
 
@@ -143,6 +145,7 @@ def default_scheduler(tmp_path: Path, ops: dict[str, Any], monkeypatch: pytest.M
 def first_run_fails(ops: dict[str, Any]) -> None:
     assert schedule.run_due(ops["jobs"], 0.0) == [
         "sync-guild",
+        "match-characters",
         "publish-home",
         "publish-performance",
         "publish-badges",
@@ -158,6 +161,7 @@ def first_run_fails(ops: dict[str, Any]) -> None:
 def published_later(ops: dict[str, Any]) -> None:
     assert schedule.run_due(ops["jobs"], 29 * 60.0) == []
     assert schedule.run_due(ops["jobs"], 30 * 60.0) == [
+        "match-characters",
         "publish-home",
         "publish-performance",
         "publish-badges",
@@ -165,4 +169,4 @@ def published_later(ops: dict[str, Any]) -> None:
         "publish-reference",
         "publish-logs",
     ]
-    assert ops["published"] == ["home", "performance", "badges", "characters", "reference", "logs"]
+    assert ops["published"] == ["matching", "home", "performance", "badges", "characters", "reference", "logs"]

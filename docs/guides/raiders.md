@@ -25,8 +25,10 @@ raiders. The **What You Can Do** page marks anything that needs a raider role.
 The first time you log in, the hub opens **Your Setup** before anything else. It asks for what your officers need to
 know about you:
 
-1. **Your main.** Search for your main character. If the guild's logs do not know it yet (a new character, or one that
-   has not raided with us), name it and pick its class instead; the hub picks it up once it appears in a log.
+1. **Your main.** Search for your main character. If the guild's logs do not know it yet (a new character, one that
+   has not raided with us, or anyone's after the logs start fresh), press **Not in the list?** and type its first
+   name, its last name if it has one, and its class. The hub matches it to the logs after its first raid with us,
+   whatever the capitals or accents, and claims it for you.
 2. **Your specs.** Your class, a primary spec and, if you have one, a secondary spec. Officers build the raid comps
    from these.
 3. **Your alts**, the same way as your main.

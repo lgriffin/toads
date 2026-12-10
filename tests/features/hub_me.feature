@@ -58,3 +58,9 @@ Feature: HUB ME
     Given the Me page and the Officer console
     Then Me opens with a jump list to its four parts, in that order
     And the preview renders the real Me and Officer console, with no preview-only page of its own
+
+  @ears_event_driven @member @phase_2_3
+  Scenario: REQ-HUB-ME-009 When the worker's sync has run, the hub shall turn each character a member named by hand that the guild's logs now know into a claim, matching the name ignoring case, accents, spacing and any realm, and leaving a name that could mean two characters named
+    Given a Wednesday raider who named "lily pad-Spineshatter" and "Hopscótch" by hand, neither in the guild's logs yet
+    When "Lily Pad" and "Hopscotch" and "Höpscotch" appear in the guild's logs and the worker matches named characters
+    Then the raider holds a pending claim on "Lily Pad", and "Hopscótch" stays named because it could be either

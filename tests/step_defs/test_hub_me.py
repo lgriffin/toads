@@ -277,3 +277,42 @@ def preview_is_real(pages: dict[str, str]) -> None:
         assert "$lib/preview/Me.svelte" not in page and "$lib/preview/Officers.svelte" not in page
     assert not (WEB / "preview" / "Me.svelte").exists() and not (WEB / "preview" / "Officers.svelte").exists()
     assert "{#if __PREVIEW__}" not in pages["officers"]
+
+
+# ---------------------------------------------------------------- REQ-HUB-ME-009: named characters matched after a sync
+
+
+@given(
+    parsers.parse('a Wednesday raider who named "{first}" and "{second}" by hand, neither in the guild\'s logs yet'),
+)
+def raider_named(hub: Hub, ctx: dict[str, Any], first: str, second: str) -> None:
+    ctx["sid"] = hub.login(hub.user(("wed", "raider"), nick="Toady"))
+    # The sample logs already hold Hopscotch and Höpscotch; this raider's names start out unknown.
+    hub.characters.names.pop(1)
+    hub.characters.names.pop(4)
+    for name in (first, second):
+        r = hub.post("/api/me/setup/characters", ctx["sid"], {"name": name, "wow_class": "priest"})
+        assert r.json()["declared"]["name"] == name
+
+
+@when(
+    parsers.parse(
+        '"{one}" and "{two}" and "{three}" appear in the guild\'s logs and the worker matches named characters'
+    )
+)
+def logs_see_them(hub: Hub, ctx: dict[str, Any], one: str, two: str, three: str) -> None:
+    hub.characters.names.update({11: one, 1: two, 4: three})
+    ctx["answer"] = hub.client.post("/api/worker/declared-characters/match", headers=WORKER)
+
+
+@then(
+    parsers.parse(
+        'the raider holds a pending claim on "{claimed}", and "{left}" stays named because it could be either'
+    )
+)
+def matched(hub: Hub, ctx: dict[str, Any], claimed: str, left: str) -> None:
+    assert ctx["answer"].status_code == 200
+    assert ctx["answer"].json() == {"claimed": 1, "waiting": 1}
+    claims = hub.get("/api/claims", ctx["sid"]).json()
+    assert [(c["character_name"], c["status"]) for c in claims] == [(claimed, "pending")]
+    assert [d["name"] for d in hub.get("/api/me/setup", ctx["sid"]).json()["declared"]] == [left]

@@ -29,12 +29,19 @@ DESKTOP = "apps/desktop"
 SOURCES = ["packages/hub-db/src", "services/api/src", "services/worker/src", "services/bot/src"]
 COVERAGE = ["--cov=toads_api", "--cov=toads_worker", "--cov=toads_bot", "--cov=hub_db", "--cov=scripts"]
 # The community repository and the hub-db migrations, run against the Postgres in TOADS_TEST_DATABASE_URL.
-POSTGRES_TESTS = ["services/api/tests/test_community_sql.py", "services/api/tests/test_community.py", "-k", "sql"]
+POSTGRES_TESTS = [
+    "services/api/tests/test_community_sql.py",
+    "services/api/tests/test_community.py",
+    "services/worker/tests/test_flush.py",
+    "-k",
+    "sql or postgres",
+]
 SHELL_SCRIPTS = [
     "scripts/backup.sh",
     "scripts/backup-lib.sh",
     "scripts/restore.sh",
     "scripts/backup-install.sh",
+    "scripts/flush-logs.sh",
     "tests/backup/drill.sh",
 ]
 
