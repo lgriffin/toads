@@ -28,10 +28,12 @@ know about you:
 1. **Your main.** Search for your main character. If the guild's logs do not know it yet (a new character, one that
    has not raided with us, or anyone's after the logs start fresh), press **Not in the list?** and type its first
    name, its last name if it has one, and its class. The hub matches it to the logs after its first raid with us,
-   whatever the capitals or accents, and claims it for you.
+   whatever the capitals or accents, and claims it for you; press **Match to raid logs** beside it to check straight
+   away. Once the claim is approved, that character's raids and stats show on Me.
 2. **Your specs.** Your class, a primary spec and, if you have one, a secondary spec. Officers build the raid comps
    from these.
-3. **Your alts**, the same way as your main.
+3. **Your alts**, the same way as your main, whether or not they ever raid. You don't need a raid role for this:
+   any member of the server can add their characters.
 4. **Your professions**, with your skill and specialisation if you have one.
 
 Everything is saved as you go. Press **Finish and hop in** to reach the hub, or **Finish later** to skip for now (until
@@ -79,7 +81,8 @@ in the "Tonight" view before invites.
 ### Characters, specs and professions
 
 - **Claim a character** (also at `/me/claim`): search for the character by name. A character whose name matches your
-  Discord nickname is approved straight away; anything else waits for an officer of your raid night to approve it.
+  Discord nickname is approved straight away if you raid on a night; anything else waits for an officer of your raid
+  night (or the guild's officers if you have none) to approve it.
   Approved characters carry your performance and badges.
 - **Your main** is the first character an officer approved for you. To change it, open the alt and press
   **Make <name> my main**. An officer of your night approves the swap; you can withdraw it while it waits, and if they

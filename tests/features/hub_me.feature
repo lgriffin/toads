@@ -64,3 +64,11 @@ Feature: HUB ME
     Given a Wednesday raider who named "lily pad-Spineshatter" and "Hopscótch" by hand, neither in the guild's logs yet
     When "Lily Pad" and "Hopscotch" and "Höpscotch" appear in the guild's logs and the worker matches named characters
     Then the raider holds a pending claim on "Lily Pad", and "Hopscótch" stays named because it could be either
+
+  @ears_event_driven @member @phase_2_3
+  Scenario: REQ-HUB-ME-010 When any signed-in member, raid night role or not, presses "Match to raid logs" on a character they added by hand, the hub shall look for it in the guild's logs at once and claim it for them if it is there, so its raids and stats follow once the claim is approved, and shall say when the logs have not seen it yet
+    Given a member with no raid night role who added the alt "Mossback" by hand
+    When they press "Match to raid logs" before "Mossback" has raided with the guild
+    Then the hub says the logs have not seen it yet and keeps it named
+    When "Mossback" appears in the guild's logs and they press "Match to raid logs" again
+    Then they hold a claim on "Mossback" waiting for the global officers

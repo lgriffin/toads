@@ -48,7 +48,8 @@ OFFICER_ONLY = {
 # Every guild member may see the bank and ask it for items (docs/bank.md).
 BANK = {P.VIEW_BANK, P.REQUEST_BANK_ITEMS}
 SPEC: dict[str, set[Permission]] = {
-    "member": {P.VIEW_GUILD_RAIDS, P.APPLY, *BANK},
+    # Every member adds their own characters, raid night or not (docs/setup.md).
+    "member": {P.VIEW_GUILD_RAIDS, P.APPLY, P.CLAIM_CHARACTER, *BANK},
     # A raid day's trials and raiders report the nights they will miss (docs/absences.md) and read the assignments its
     # officers share (docs/assignments.md).
     "trial": {

@@ -78,9 +78,26 @@ def test_other_name_waits_for_the_home_day_officers(hub: Hub) -> None:
     ]
 
 
-def test_plain_member_cannot_claim(hub: Hub) -> None:
+def test_a_plain_member_claims_and_the_global_tier_decides(hub: Hub) -> None:
+    # Every member adds their characters, raid night or not (docs/setup.md); with no night, the global tier decides.
+    sid = hub.login(hub.user(nick="Newt"))
+    claim = hub.post("/api/claims", sid, {"character_id": 1}).json()
+    assert (claim["status"], claim["raid_day_id"]) == ("pending", None)
+    wed = hub.login(hub.user(("wed", "officer")))
+    assert hub.post(f"/api/days/wed/claims/{claim['id']}/approve", wed).status_code == 403
+    admin = hub.login(hub.user(("global", "officer")))
+    assert [c["id"] for c in hub.get("/api/admin/claims", admin).json()] == [claim["id"]]
+
+
+@pytest.mark.security
+def test_a_member_with_no_night_waits_even_when_the_nickname_matches(hub: Hub) -> None:
+    # Anyone can rename themselves on Discord; without a raid night that is no proof the character is theirs.
     sid = hub.login(hub.user(nick="Hopscotch"))
-    assert hub.post("/api/claims", sid, {"character_id": 1}).status_code == 403
+    claim = hub.post("/api/claims", sid, {"character_id": 1}).json()
+    assert (claim["status"], claim["raid_day_id"]) == ("pending", None)
+    admin = hub.login(hub.user(("global", "officer"), nick="Toadstool"))
+    hub.characters.names[10] = "Toadstool"
+    assert hub.post("/api/claims", admin, {"character_id": 10}).json()["status"] == "approved"
 
 
 def test_unknown_character_is_404(hub: Hub) -> None:
@@ -312,10 +329,10 @@ def test_search_needs_two_letters(hub: Hub) -> None:
     assert hub.get("/api/characters", sid).json() == []
 
 
-def test_search_needs_the_claim_permission(hub: Hub) -> None:
+def test_search_needs_a_signed_in_member(hub: Hub) -> None:
     assert hub.get("/api/characters?q=hop", None).status_code == 401
     sid = hub.login(hub.user(nick="Hopscotch"))
-    assert hub.get("/api/characters?q=hop", sid).status_code == 403
+    assert hub.get("/api/characters?q=hop", sid).status_code == 200
 
 
 @pytest.fixture

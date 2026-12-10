@@ -5,11 +5,13 @@ their primary and secondary spec, their alts and their professions.
 
 ## Who sees it
 
-- Sign-in sends a trial or raider (anyone who may claim characters) to `/setup` instead of the hub home until they
+- Sign-in sends a trial, raider or officer to `/setup` instead of the hub home until they
   press **Finish and hop in** (`members.setup_done_at`). A sign-in that asked to return somewhere (`/recruit`) still
   returns there, and members with no raid night role go to the hub as before. `/api/session` says `needs_setup`.
 - Everyone meets it once, existing members included: migration 0035 leaves `setup_done_at` empty for all.
-- Anyone can rerun it from the account menu (**Your setup**) or the link at the foot of Me.
+- Anyone can rerun it from the account menu (**Your setup**) or the link at the foot of Me. Every signed-in member,
+  raid night role or not, may use it to add their characters (Leigh, 2026-12-10: most alts never raid); a claim from a
+  member with no night waits for the global tier (`/api/admin/claims`).
 - It is open to raiders during the launch hold (`OPEN_TO_MEMBERS_EXACT` in `apps/web/src/lib/launch.ts`).
 
 ## The welcome
@@ -20,12 +22,17 @@ The page opens with Gail, the bank toad, beside a note signed by Gally (_gallagh
 ## Characters
 
 - A character the guild's logs know is claimed through the ordinary claim routes, with the usual rules: a name that
-  matches the member's Discord nickname is approved at once, anything else waits on the claims panel of their raid
-  nights.
+  matches the member's Discord nickname is approved at once for a member on a raid night (or a global officer),
+  anything else waits on the claims panel of their raid nights, or the global officers' for a member with none (a
+  Discord nickname anyone can change is no proof without a night).
 - A character the logs have not seen (a new alt, or a main that has not raided with us) is named by hand: its first
   name, its last name if it has one (WoW Forever names can be two words), and its class (`POST
   /api/me/setup/characters`, table `declared_characters`). After a logs fresh start (ADMIN_GUIDE.md section 14) the
   search is empty, so this is how everyone adds their characters.
+- **Match to raid logs** (REQ-HUB-ME-010). Each character named by hand on setup, main or alt, has a **Match to raid
+  logs** button that runs the matching for that character at once and says what it found: claimed (its raids and
+  stats show on Me once the claim is approved), not in the logs yet, a name that could be two characters, or one
+  someone else holds.
 - **Matching to the logs** (REQ-HUB-ME-009). After each sync the scheduler's `match-characters` job asks the hub
   (`POST /api/worker/declared-characters/match`) to turn every member's named characters the logs now know into
   claims, with the usual claim rules and the usual notice to #officers; a visit to setup does the same for that member.
@@ -51,6 +58,7 @@ The page opens with Gail, the bank toad, beside a note signed by Gally (_gallagh
 | `DELETE /api/me/setup/characters/{id}` | drop a named character |
 | `POST /api/me/setup/main` | make a character just claimed the first main |
 | `POST /api/me/setup/done` | finish setup |
+| `POST /api/me/setup/characters/{id}/match` | "Match to raid logs": look for one named character in the logs now; answers `claimed`, `not_in_logs`, `ambiguous` or `held` |
 | `POST /api/worker/declared-characters/match` | the worker, with the service token: claim every member's named characters the logs now know |
 
-The member routes need `claim_character` and act on the caller's own member id.
+The member routes need `claim_character`, which every member holds, and act on the caller's own member id.
