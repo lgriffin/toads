@@ -356,7 +356,7 @@ section of [docs/bank.md](docs/bank.md).
 
 | Tier | Comes from | Can |
 | --- | --- | --- |
-| Member, trial, raider | a raid day's `trial_roles` / `raider_roles` (anyone in the server is a member) | their own pages; raiders upload and submit highlights; everyone may view the bank and request items |
+| Member, trial, raider | a raid day's `trial_roles` / `raider_roles` (anyone in the server is a member) | their own pages; every member adds and claims their characters (claims from members on no night go to the global tier); raiders upload and submit highlights; everyone may view the bank and request items |
 | Raid-day officer | a raid day's `officer_roles`, or an officer grant for that night on the Admin page | officer powers **for that raid day only**: `/api/days/{day}/...` routes, that day's banks, claims, applications, curation |
 | Global officer | `global_officer_roles`, or an "Every night" officer grant on the Admin page | officer powers on every raid day, bank sources, recruitment, highlights, spotlights; sees the grants list |
 | Super admin | `TOADS_SUPER_ADMIN_IDS` | everything a global officer can, plus `MANAGE_GRANTS`: grant and revoke bank grants, mint and revoke officer tokens; `MANAGE_ROLE_BADGES`: tie badges to Discord roles; and `MANAGE_OFFICER_GRANTS`: grant and revoke officer powers |
@@ -632,7 +632,9 @@ Bank page under the raid day. A stale button answers with the request's current 
 
 Members find their character by name on `/me/claim`; the hub knows who they are from their Discord sign-in. The
 names come from wcl-store's character list, which the worker fills as it analyses the guild's raids, so a character
-shows up after its first logged raid. A name matching the member's Discord nickname is approved at once; the rest
+shows up after its first logged raid. Any member, raid night role or not, can also add a character by name on
+`/setup` before it has raided (most alts never do) and press **Match to raid logs** once it has; the scheduler also
+matches them after each sync for members on a raid night. A name matching the member's Discord nickname is approved at once; the rest
 wait on **Officers > Character claims** (`/officers/claims`) and in each night's own officer section. A claim waits for
 the officers of every raid night the claimant's Discord roles put them on now (their night Toad role, refreshed when
 they sign in), so moving a member to another night moves their pending claims with them. Global officers and super

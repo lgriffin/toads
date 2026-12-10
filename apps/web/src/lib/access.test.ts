@@ -111,7 +111,7 @@ describe('tiers', () => {
   });
 
   it('marks raider rows a member or trial does not hold yet', () => {
-    const claim = { text: 'Claim', permission: 'claim_character' };
+    const claim = { text: 'Absence', permission: 'report_absence' };
     const clip = { text: 'Clip', permission: 'submit_highlight' };
     const bank = { text: 'Bank', permission: 'view_bank' };
     expect(needsRole(claim)).toBe('trial');

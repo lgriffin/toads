@@ -81,12 +81,19 @@ SUPER_ADMIN_ONLY = frozenset(
 
 # Applicants join the Discord server first, so a plain member (no raid-day role) can apply. Every guild member may see
 # the bank and ask it for items; importing snapshots and running the request queue are officers' work.
+# Every member may add their characters too, raid night or not (Leigh, 2026-12-10: most are alts that never raid); a
+# claim from a member with no night waits for the global tier.
 _MEMBER = frozenset(
-    {Permission.VIEW_GUILD_RAIDS, Permission.APPLY, Permission.VIEW_BANK, Permission.REQUEST_BANK_ITEMS}
+    {
+        Permission.VIEW_GUILD_RAIDS,
+        Permission.APPLY,
+        Permission.VIEW_BANK,
+        Permission.REQUEST_BANK_ITEMS,
+        Permission.CLAIM_CHARACTER,
+    }
 )
 _TRIAL = _MEMBER | {
     Permission.VIEW_OWN_PERFORMANCE,
-    Permission.CLAIM_CHARACTER,
     Permission.REPORT_ABSENCE,
     Permission.VIEW_ASSIGNMENTS,
 }

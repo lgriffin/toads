@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, type Claim } from './api';
 import { previewSetup } from './preview/setup-fake';
-import { WELCOME, altsOf, characterName, setupError, type SetupState } from './setup';
+import { WELCOME, altsOf, characterName, hubSetup, matchMessage, setupError, type SetupState } from './setup';
 
 const claim = (id: number, name: string, status: Claim['status']): Claim => ({
   id,
@@ -16,6 +16,26 @@ const claim = (id: number, name: string, status: Claim['status']): Claim => ({
 const state = (over: Partial<SetupState> = {}): SetupState => ({ done: false, main: null, declared: [], main_open: true, ...over });
 
 describe('setup', () => {
+  it('says what Match to raid logs found, in each case', () => {
+    const claimed = (status: Claim['status']) => ({ result: 'claimed' as const, claim: claim(1, 'Mossback', status) });
+    expect(matchMessage('Mossback', claimed('pending'))).toMatch(/once an officer approves it/);
+    expect(matchMessage('Mossback', claimed('approved'))).toMatch(/raids and stats are on Me/);
+    expect(matchMessage('Mossback', { result: 'claimed', claim: null })).toMatch(/raids and stats are on Me/);
+    expect(matchMessage('Mossback', { result: 'not_in_logs', claim: null })).toMatch(/isn't in the guild's raid logs yet/);
+    expect(matchMessage('Mossback', { result: 'ambiguous', claim: null })).toMatch(/two characters/);
+    expect(matchMessage('Mossback', { result: 'held', claim: null })).toMatch(/Ask an officer/);
+  });
+
+  it('asks the hub to match one named character', async () => {
+    const seen: string[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      seen.push(`${init?.method} ${url}`);
+      return new Response(JSON.stringify({ result: 'not_in_logs', claim: null }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch;
+    expect((await hubSetup(f).match(7)).result).toBe('not_in_logs');
+    expect(seen).toEqual(['POST /api/me/setup/characters/7/match']);
+  });
+
   it('names a character by first name, or first and last name, trimmed and single spaced', () => {
     expect(characterName('  Big ', ' Toad  ')).toBe('Big Toad');
     expect(characterName('Hopscotch')).toBe('Hopscotch');

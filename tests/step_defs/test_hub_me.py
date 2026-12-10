@@ -316,3 +316,47 @@ def matched(hub: Hub, ctx: dict[str, Any], claimed: str, left: str) -> None:
     claims = hub.get("/api/claims", ctx["sid"]).json()
     assert [(c["character_name"], c["status"]) for c in claims] == [(claimed, "pending")]
     assert [d["name"] for d in hub.get("/api/me/setup", ctx["sid"]).json()["declared"]] == [left]
+
+
+# ---------------------------------------------------------------- REQ-HUB-ME-010: "Match to raid logs"
+
+
+@given(parsers.parse('a member with no raid night role who added the alt "{name}" by hand'))
+def member_added_alt(hub: Hub, ctx: dict[str, Any], name: str) -> None:
+    ctx["sid"] = hub.login(hub.user(nick="Puddle"))
+    r = hub.post("/api/me/setup/characters", ctx["sid"], {"name": name, "wow_class": "hunter"})
+    assert r.status_code == 201
+    ctx["row"] = r.json()["declared"]["id"]
+
+
+def _press_match(hub: Hub, ctx: dict[str, Any]) -> None:
+    ctx["answer"] = hub.post(f"/api/me/setup/characters/{ctx['row']}/match", ctx["sid"])
+
+
+@when(parsers.parse('they press "Match to raid logs" before "{name}" has raided with the guild'))
+def press_match_early(hub: Hub, ctx: dict[str, Any], name: str) -> None:
+    assert name not in hub.characters.names.values()
+    _press_match(hub, ctx)
+
+
+@then("the hub says the logs have not seen it yet and keeps it named")
+def not_seen_yet(hub: Hub, ctx: dict[str, Any]) -> None:
+    assert ctx["answer"].json() == {"result": "not_in_logs", "claim": None}
+    assert [d["id"] for d in hub.get("/api/me/setup", ctx["sid"]).json()["declared"]] == [ctx["row"]]
+
+
+@when(parsers.parse('"{name}" appears in the guild\'s logs and they press "Match to raid logs" again'))
+def press_match_again(hub: Hub, ctx: dict[str, Any], name: str) -> None:
+    hub.characters.names[21] = name
+    _press_match(hub, ctx)
+
+
+@then(parsers.parse('they hold a claim on "{name}" waiting for the global officers'))
+def claimed_for_global(hub: Hub, ctx: dict[str, Any], name: str) -> None:
+    answer = ctx["answer"].json()
+    assert answer["result"] == "claimed"
+    claim = answer["claim"]
+    assert (claim["character_name"], claim["status"], claim["raid_day_id"]) == (name, "pending", None)
+    assert hub.get("/api/me/setup", ctx["sid"]).json()["declared"] == []
+    admin = hub.login(hub.user(("global", "officer")))
+    assert [c["character_name"] for c in hub.get("/api/admin/claims", admin).json()] == [name]

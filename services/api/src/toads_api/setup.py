@@ -10,6 +10,8 @@ menu. The page claims characters from the guild's logs through the claim routes 
 - DELETE /api/me/setup/characters/{id}    drop a named character
 - POST   /api/me/setup/main               make a character just claimed the first main
 - POST   /api/me/setup/done               finish setup
+- POST   /api/me/setup/characters/{id}/match   "Match to raid logs": look for one named character in the guild's
+                                          logs now, and claim it if they have it
 - POST   /api/worker/declared-characters/match   the worker, with the service token, after each sync: claim every
                                           member's named characters the logs now know (REQ-HUB-ME-009)
 
@@ -103,8 +105,9 @@ def _tidy(name: str) -> str:
 
 
 def needs_setup(services: Services, principal: Principal) -> bool:
-    """True while a trial or raider (anyone who may claim characters) has not finished the setup."""
-    if not can(principal, Permission.CLAIM_CHARACTER):
+    """True while a trial, raider or officer has not finished the setup. Every member may open it and add characters,
+    but only those a raid night's role holds are sent there at sign-in."""
+    if not can(principal, Permission.CLAIM_CHARACTER) or principal.role_for(None) is HubRole.MEMBER:
         return False
     with services.db() as db:
         member = db.get(Member, principal.member_id)
@@ -177,10 +180,16 @@ def _known(services: Services, name: str) -> int | None:
     case, accents and spacing, with any "-Realm" dropped (`match_key`). When accents alone tell two logged characters
     apart (Hopscotch and Höpscotch), only the exact spelling matches; a name that could be either matches neither and
     stays named, for the member to pick from the search."""
+    pick = _candidates(services, name)
+    return pick[0] if len(pick) == 1 else None
+
+
+def _candidates(services: Services, name: str) -> list[int]:
+    """The ids of the logged characters this name could mean: the exact spelling if the logs have it, else every
+    character whose name matches it ignoring accents (see `_known`)."""
     found = services.characters.find(name)
     exact = [c for c in found if _fold(c.name) == _bare(name)]
-    pick = exact or found
-    return pick[0].id if len(pick) == 1 else None
+    return [c.id for c in exact or found]
 
 
 def _settle(services: Services, principal: Principal, row_id: int, character_id: int) -> ClaimOut | None:
@@ -382,3 +391,41 @@ async def match_declared(services: Hub) -> MatchOut:
     claims, waiting = await anyio.to_thread.run_sync(_match_everyone, services)
     await _notify(services, claims)
     return MatchOut(claimed=len(claims), waiting=waiting)
+
+
+class MatchOneOut(BaseModel):
+    # claimed: the logs have it and it is the member's claim now (pending or approved, see `claim`), or was already
+    # theirs. not_in_logs: no logged raid has it yet. ambiguous: the name could mean two logged characters (accents
+    # alone tell them apart); pick the right one from the search. held: someone else holds or waits on it; ask an
+    # officer.
+    result: Literal["claimed", "not_in_logs", "ambiguous", "held"]
+    claim: ClaimOut | None = None
+
+
+def _match_one(services: Services, principal: Principal, row_id: int) -> MatchOneOut:
+    with services.db() as db:
+        row = db.get(DeclaredCharacter, row_id)
+        if row is None or row.member_id != principal.member_id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No such character")
+        name = row.name
+    found = _candidates(services, name)
+    if not found:
+        return MatchOneOut(result="not_in_logs")
+    if len(found) > 1:
+        return MatchOneOut(result="ambiguous")
+    made = _settle(services, principal, row_id, found[0])
+    with services.db() as db:
+        if db.get(DeclaredCharacter, row_id) is not None:
+            return MatchOneOut(result="held")
+    return MatchOneOut(result="claimed", claim=made)
+
+
+@router.post("/api/me/setup/characters/{row_id}/match")
+async def match_named_character(row_id: int, principal: Claimant, services: Hub) -> MatchOneOut:
+    """ "Match to raid logs" (REQ-HUB-ME-010): the member asks now, rather than waiting for the scheduler's next run.
+    A match becomes their claim with the usual rules, and the character's raids and stats follow once it is
+    approved."""
+    result = await anyio.to_thread.run_sync(_match_one, services, principal, row_id)
+    if result.claim is not None:
+        await _notify(services, [result.claim])
+    return result

@@ -1,6 +1,6 @@
 /**
- * The first sign-in setup on /setup (docs/setup.md): a trial or raider names their main, their specs and their alts,
- * and sign-in sends them here until they finish. Anyone can rerun it from the account menu. Characters the guild's
+ * The first sign-in setup on /setup (docs/setup.md): a member names their main, their specs and their alts. Sign-in
+ * sends a trial or raider here until they finish; any member can open it from the account menu. Characters the guild's
  * logs know become claims; one the logs have not seen is named by name and class until it raids with us.
  */
 import {
@@ -43,6 +43,28 @@ export interface Declared {
 }
 
 /** Where the setup page reads and writes: the hub, or the preview's sample member. */
+/** What "Match to raid logs" found (POST /api/me/setup/characters/{id}/match). */
+export interface MatchResult {
+  result: 'claimed' | 'not_in_logs' | 'ambiguous' | 'held';
+  claim: Claim | null;
+}
+
+/** What to tell a member after "Match to raid logs". */
+export function matchMessage(name: string, m: MatchResult): string {
+  switch (m.result) {
+    case 'claimed':
+      return m.claim?.status === 'pending'
+        ? `Found ${name} in the raid logs. It's yours once an officer approves it, then its raids and stats show on Me.`
+        : `Found ${name} in the raid logs. Its raids and stats are on Me.`;
+    case 'not_in_logs':
+      return `${name} isn't in the guild's raid logs yet. We'll keep checking after each raid, or try again later.`;
+    case 'ambiguous':
+      return `${name} could be two characters in the raid logs. Search for it above and pick the right one.`;
+    case 'held':
+      return `Someone else already holds or is waiting on ${name}. Ask an officer if it's yours.`;
+  }
+}
+
 export interface SetupBackend {
   state(): Promise<SetupState>;
   claims(): Promise<Claim[]>;
@@ -51,6 +73,8 @@ export interface SetupBackend {
   unclaim(claimId: number): Promise<void>;
   declare(name: string, wowClass: string, main: boolean): Promise<Declared>;
   drop(id: number): Promise<void>;
+  /** "Match to raid logs": look for a named character in the guild's logs now. */
+  match(id: number): Promise<MatchResult>;
   setMain(characterId: number): Promise<void>;
   finish(): Promise<void>;
 }
@@ -68,6 +92,7 @@ export function hubSetup(f: Fetch = fetch): SetupBackend {
         body: JSON.stringify({ name, wow_class: wowClass, main })
       }),
     drop: (id) => call<void>(f, `/api/me/setup/characters/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    match: (id) => call<MatchResult>(f, `/api/me/setup/characters/${encodeURIComponent(id)}/match`, { method: 'POST' }),
     setMain: (characterId) =>
       call<void>(f, '/api/me/setup/main', { method: 'POST', body: JSON.stringify({ character_id: characterId }) }),
     finish: () => call<void>(f, '/api/me/setup/done', { method: 'POST' })

@@ -64,6 +64,11 @@ export const previewSetup: SetupBackend = {
   async drop(id) {
     declared = declared.filter((d) => d.id !== id);
   },
+  // The sample logs never gain a character, so a named one is never found here.
+  async match(id) {
+    if (!declared.some((d) => d.id === id)) throw new ApiError(404, 'No such character');
+    return { result: 'not_in_logs', claim: null };
+  },
   async setMain(characterId) {
     mainId = characterId;
     declared = declared.map((d) => ({ ...d, main: false }));

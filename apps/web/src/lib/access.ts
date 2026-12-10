@@ -174,8 +174,8 @@ export type RaidRole = 'member' | 'trial' | 'raider';
  * (access.test.ts checks them). The raider tier groups all three, so these say which of its rows need a raid role.
  */
 export const RAID_ROLE_PERMISSIONS: Record<Exclude<RaidRole, 'member'>, readonly string[]> = {
-  trial: ['view_own_performance', 'claim_character', 'report_absence', 'view_assignments'],
-  raider: ['view_own_performance', 'claim_character', 'report_absence', 'view_assignments', 'upload_screenshots', 'submit_highlight']
+  trial: ['view_own_performance', 'report_absence', 'view_assignments'],
+  raider: ['view_own_performance', 'report_absence', 'view_assignments', 'upload_screenshots', 'submit_highlight']
 };
 
 export function raidRoleOf(session: Session | null | undefined): RaidRole {

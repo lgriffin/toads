@@ -6,7 +6,7 @@
   import { classOf } from '$lib/comp';
   import { getMe } from '$lib/me-context';
   import { previewSetup } from '$lib/preview/setup-fake';
-  import { MAIN_STATUS, WELCOME, altsOf, hubSetup, setupError, type Alt, type SetupState } from '$lib/setup';
+  import { MAIN_STATUS, WELCOME, altsOf, hubSetup, matchMessage, setupError, type Alt, type DeclaredCharacter, type SetupState } from '$lib/setup';
   import SetupPicker from '$lib/components/SetupPicker.svelte';
   import ProfessionsCard from '$lib/components/ProfessionsCard.svelte';
   import SpecsCard from '$lib/components/SpecsCard.svelte';
@@ -87,6 +87,27 @@
     run(() => backend.claim(c.id), sayAlt, claimError);
   const nameAlt = (name: string, wowClass: string) => run(() => backend.declare(name, wowClass, false), sayAlt);
 
+  const namedMain = $derived(setup?.declared.find((d) => d.main) ?? null);
+  let mainNote = $state('');
+  let altNote = $state('');
+
+  // "Match to raid logs": look for a character named by hand in the guild's logs now, and claim it if it is there.
+  async function match(d: DeclaredCharacter, note: (m: string) => void, say: (m: string) => void) {
+    busy = true;
+    note('');
+    say('');
+    try {
+      note(matchMessage(d.name, await backend.match(d.id)));
+      await load();
+    } catch (e) {
+      say(setupError(e));
+    } finally {
+      busy = false;
+    }
+  }
+  const matchMain = (d: DeclaredCharacter) => match(d, (m) => (mainNote = m), sayMain);
+  const matchAlt = (d: DeclaredCharacter) => match(d, (m) => (altNote = m), sayAlt);
+
   function remove(alt: Alt) {
     if (alt.claim) run(() => backend.unclaim(alt.claim!.id), sayAlt, claimError);
     else if (alt.declared) run(() => backend.drop(alt.declared!.id), sayAlt);
@@ -138,12 +159,16 @@
         <p class="picked">
           <strong>{setup.main.name}</strong>
           <span class={setup.main.status === 'approved' ? 'ok' : 'warn'}>{MAIN_STATUS[setup.main.status]}</span>
+          {#if setup.main.status === 'not_in_logs' && namedMain}
+            <button class="btn" type="button" disabled={busy} onclick={() => matchMain(namedMain)}>Match to raid logs</button>
+          {/if}
         </p>
       {/if}
+      {#if mainNote}<p class="muted" role="status">{mainNote}</p>{/if}
       {#if setup.main_open}
         <p class="muted">
           {setup.main ? 'Picked the wrong one? Pick again.' : 'The character you raid as most. Find it in the guild’s logs, or add it if it hasn’t raided with us yet.'}
-          A name that matches your Discord nickname is approved at once; any other waits for an officer of your raid night.
+          A name that matches your Discord nickname is approved at once; any other waits for an officer of your raid night (or the guild’s officers if you have none).
         </p>
         <SetupPicker id="main" action="This is my main" heldAction="Make it my main" {busy} {mine} search={backend.search} onpick={pickMain} onname={nameMain} />
       {:else}
@@ -158,7 +183,7 @@
 
     <li class="card step" aria-labelledby="alts-h">
       <h2 id="alts-h">Your alts</h2>
-      <p class="muted">Every other character of yours, so your raids, badges and bank requests follow you whichever one you log.</p>
+      <p class="muted">Every other character of yours, raided with us or not, so your raids, badges and bank requests follow you whichever one you log. Add one that hasn’t raided by name; once it has, press <strong>Match to raid logs</strong> (we also check after every raid).</p>
       {#if alts.length}
         <ul class="alts">
           {#each alts as alt (alt.key)}
@@ -168,12 +193,18 @@
                 {#if alt.declared}<span class="muted"> · {classOf(alt.declared.wow_class)?.name ?? alt.declared.wow_class}</span>{/if}
                 <span class="hint">{alt.status}</span>
               </span>
-              <button class="btn" type="button" disabled={busy} onclick={() => remove(alt)}>Remove</button>
+              <span class="row-actions">
+                {#if alt.declared}
+                  <button class="btn" type="button" disabled={busy} onclick={() => matchAlt(alt.declared!)}>Match to raid logs</button>
+                {/if}
+                <button class="btn" type="button" disabled={busy} onclick={() => remove(alt)}>Remove</button>
+              </span>
             </li>
           {/each}
         </ul>
       {/if}
       <SetupPicker id="alt" action="Add as an alt" {busy} {mine} search={backend.search} onpick={pickAlt} onname={nameAlt} />
+      {#if altNote}<p class="muted" role="status">{altNote}</p>{/if}
       {#if altMessage}<p class="err" role="alert">{altMessage}</p>{/if}
     </li>
 
@@ -226,6 +257,7 @@
   .picked { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; }
   .alts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
   .alts li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
+  .row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .alts .hint { display: block; }
   .finish { display: grid; gap: 0.6rem; }
   .finish h2, .finish p { margin: 0; }

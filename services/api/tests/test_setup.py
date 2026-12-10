@@ -34,7 +34,8 @@ def test_members_without_a_raid_role_and_recruits_skip_setup(hub: Hub) -> None:
     guest = hub.user(nick="Newt")
     assert _land(hub, guest) == f"{HUB}/hub"
     assert hub.get("/api/session", hub.login(guest)).json()["needs_setup"] is False
-    assert hub.get("/api/me/setup", hub.login(guest)).status_code == 403
+    # Not sent there, but welcome: every member may add their characters.
+    assert hub.get("/api/me/setup", hub.login(guest)).status_code == 200
     raider = hub.user(("wed", "raider"))
     login = hub.client.get("/auth/login?next=recruit", follow_redirects=False)
     assert hub.callback(hub.authorize(login, raider)).headers["location"] == f"{HUB}/recruit"
@@ -236,3 +237,39 @@ def test_members_with_no_raid_night_now_wait_for_their_own_visit(hub: Hub) -> No
     hub.characters.names[13] = "Newt"
     assert hub.client.post(MATCH, headers=WORKER).json() == {"claimed": 0, "waiting": 1}
     assert hub.get("/api/claims", sid).json() == []
+
+
+def _named(hub: Hub, sid: str, name: str) -> int:
+    row: int = hub.post("/api/me/setup/characters", sid, {"name": name, "wow_class": "rogue"}).json()["declared"]["id"]
+    return row
+
+
+def test_match_says_when_a_name_could_be_two_characters_or_someone_else_holds_it(hub: Hub) -> None:
+    sid = hub.login(hub.user(("wed", "raider")))
+    hub.characters.names.pop(1)
+    hub.characters.names.pop(4)
+    either = _named(hub, sid, "Hopscótch")
+    taken = _named(hub, sid, "Toadstool")
+    hub.characters.names.update({1: "Hopscotch", 4: "Höpscotch", 10: "Toadstool"})
+    holder = hub.login(hub.user(("wed", "raider")))
+    hub.post("/api/claims", holder, {"character_id": 10})
+    assert hub.post(f"/api/me/setup/characters/{either}/match", sid).json()["result"] == "ambiguous"
+    assert hub.post(f"/api/me/setup/characters/{taken}/match", sid).json()["result"] == "held"
+
+
+def test_match_acts_on_the_members_own_named_characters_only(hub: Hub) -> None:
+    sid = hub.login(hub.user(("wed", "raider")))
+    other = hub.login(hub.user(("wed", "raider")))
+    row = _named(hub, sid, "Tadpole")
+    assert hub.post(f"/api/me/setup/characters/{row}/match", other).status_code == 404
+    assert hub.post("/api/me/setup/characters/999/match", sid).status_code == 404
+    assert hub.post(f"/api/me/setup/characters/{row}/match", None).status_code == 401
+
+
+def test_a_matched_main_is_claimed_and_named_main(hub: Hub) -> None:
+    sid = hub.login(hub.user(("wed", "raider"), nick="Tadpole"))
+    row = hub.post("/api/me/setup/characters", sid, {"name": "Tadpole", "wow_class": "druid", "main": True}).json()
+    hub.characters.names[9] = "Tadpole"
+    answer = hub.post(f"/api/me/setup/characters/{row['declared']['id']}/match", sid).json()
+    assert (answer["result"], answer["claim"]["status"]) == ("claimed", "approved")
+    assert hub.get("/api/me/setup", sid).json()["main"] == {"name": "Tadpole", "status": "approved"}
