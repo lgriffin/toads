@@ -6,11 +6,11 @@
   import { CRAFTING_PROFESSIONS, MIN_QUERY, craftsError, hubCrafts, type ItemCrafters } from '$lib/crafts';
   import { qualityName, wowheadItem } from '$lib/loot';
   import { describe, professionName } from '$lib/professions';
-  import { previewCraftsBackend } from '$lib/preview/crafts-fake';
+  import { previewCrafts } from '$lib/preview/crafts-fake';
 
   // Find a crafter (docs/crafters.md): every signed-in member searches the items guild mates say they can craft on Me,
   // and sees who makes each one, the guild's crafters first. The API checks the member is signed in on every call.
-  const backend = __PREVIEW__ ? previewCraftsBackend() : hubCrafts();
+  const backend = __PREVIEW__ ? previewCrafts : hubCrafts();
 
   let query = $state('');
   let profession = $state('');
@@ -23,11 +23,18 @@
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let searches = 0;
+  let tooShort = $state(false);
   function changed() {
     clearTimeout(timer);
-    const q = query.trim();
-    if (q && q.length < MIN_QUERY) return;
+    // A new ticket first, so an answer still on its way for the old search is dropped.
     const ticket = ++searches;
+    const q = query.trim();
+    tooShort = !!q && q.length < MIN_QUERY;
+    if (tooShort) {
+      searching = false;
+      found = [];
+      return;
+    }
     timer = setTimeout(() => run(q, profession, ticket), 250);
   }
   async function run(q: string, prof: string, ticket: number) {
@@ -88,7 +95,7 @@
     <p class="muted" role="status">Loading…</p>
   {:else}
     <p class="muted small" role="status">
-      {#if searching}Searching…{:else if found.length === 0}
+      {#if tooShort}Type at least {MIN_QUERY} letters to search.{:else if searching}Searching…{:else if found.length === 0}
         {#if filtered}
           Nobody lists {shownFor.query ? `an item matching “${shownFor.query}”` : 'anything'}{shownFor.profession ? ` for ${professionName(shownFor.profession)}` : ''} yet.
         {:else}

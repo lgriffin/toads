@@ -33,9 +33,15 @@
   const listed = $derived(new Set(crafts.map((c) => c.item.id)));
   const full = $derived(crafts.length >= MAX_CRAFTS);
 
-  function show(list: MyCraft[]) {
+  /** Shows the list. Unsaved edits on other rows are kept; `fresh` names the item whose draft takes the saved values. */
+  function show(list: MyCraft[], fresh: number | null = null) {
     crafts = [...list].sort((a, b) => a.item.name.localeCompare(b.item.name));
-    drafts = Object.fromEntries(crafts.map((c) => [c.item.id, { profession: c.profession ?? '', note: c.note ?? '' }]));
+    drafts = Object.fromEntries(
+      crafts.map((c) => [
+        c.item.id,
+        c.item.id !== fresh && drafts[c.item.id] ? drafts[c.item.id] : { profession: c.profession ?? '', note: c.note ?? '' }
+      ])
+    );
   }
 
   function changed(c: MyCraft): boolean {
@@ -100,7 +106,7 @@
   const add = (item: CatalogueItem) =>
     attempt(async () => {
       const added = await backend.put(item.id, null, '');
-      show([...crafts.filter((c) => c.item.id !== item.id), added]);
+      show([...crafts.filter((c) => c.item.id !== item.id), added], item.id);
       return `Added ${item.name}. Say which profession makes it, or add a note, below.`;
     });
 
@@ -108,7 +114,7 @@
     attempt(async () => {
       const d = drafts[c.item.id];
       const saved = await backend.put(c.item.id, d.profession || null, d.note.trim());
-      show(crafts.map((x) => (x.item.id === c.item.id ? saved : x)));
+      show(crafts.map((x) => (x.item.id === c.item.id ? saved : x)), c.item.id);
       return `Saved ${c.item.name}.`;
     });
 

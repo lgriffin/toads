@@ -27,8 +27,12 @@ caller's own member id from the session.
 `GET /api/crafters?q=&profession=` answers with every listed item whose name holds each word of `q` (any order, case
 set aside), each with the members who can craft it. With no `q` it lists everything, and `profession` narrows it to one
 profession's items. Items come best match first, then by quality and item level; within an item the guild's crafters
-for that profession ([docs/professions.md](professions.md)) come first, then the highest skill, then by name. Members
-who left the server are left out.
+for that profession ([docs/professions.md](professions.md)) come first, then the highest skill, then by name. Search
+matches the catalogue's current name for an item (the listed name if the catalogue dropped it).
+
+The hub keeps no record of who is still in the Discord server, so a member who leaves keeps their listings until they
+are taken off (as with their professions). An item a newer catalogue drops stays on its members' lists and can still
+be edited, but nobody can newly list it.
 
 Any signed-in member may search and list, on a raid night or not (`VIEW_GUILD_RAIDS`), so socials and alts' owners can
 find crafters too. Listing is a member's own business, so nothing here goes on the audit log.

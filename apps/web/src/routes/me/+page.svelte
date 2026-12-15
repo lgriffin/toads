@@ -20,7 +20,7 @@
   import ProfessionsCard from '$lib/components/ProfessionsCard.svelte';
   import CraftsCard from '$lib/components/CraftsCard.svelte';
   import { hubCrafts } from '$lib/crafts';
-  import { previewCraftsBackend } from '$lib/preview/crafts-fake';
+  import { previewCrafts } from '$lib/preview/crafts-fake';
   import { previewMyProfessions } from '$lib/preview/professions-fake';
   import { getMe } from '$lib/me-context';
   import { previewAwardsOf } from '$lib/preview/awards-fake';
@@ -159,7 +159,7 @@
   <div class="part" id="specs">
     <SpecsCard />
     <ProfessionsCard preview={__PREVIEW__ ? previewMyProfessions : null} />
-    <CraftsCard backend={__PREVIEW__ ? previewCraftsBackend() : hubCrafts()} />
+    <CraftsCard backend={__PREVIEW__ ? previewCrafts : hubCrafts()} />
     <p class="links">
       <a href="{base}/setup">Add your characters by name, your main and specs</a> · <a href="{base}/me/claim">Claim your characters</a> · <a href="{base}/me/settings">Your name and Warcraft Logs key</a>
     </p>

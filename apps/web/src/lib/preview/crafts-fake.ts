@@ -106,3 +106,6 @@ export function previewCraftsBackend(): CraftsBackend {
     }
   };
 }
+
+/** The one the preview's pages share, so a change on Me shows on Find a Crafter until the page reloads. */
+export const previewCrafts = previewCraftsBackend();

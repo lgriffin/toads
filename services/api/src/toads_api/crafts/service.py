@@ -70,6 +70,8 @@ class ItemCrafters:
 
 
 def _note(note: str | None) -> str | None:
+    if note and "\x00" in note:
+        raise CraftError("The note holds a character that cannot be saved", status=422)
     note = " ".join((note or "").split())
     if len(note) > NOTE_MAX:
         raise CraftError(f"Keep the note to {NOTE_MAX} characters", status=422)
@@ -125,13 +127,15 @@ class CraftService:
 
     def add(self, member_id: int, item_id: int, profession: str | None, note: str | None) -> MyCraft:
         """List an item the member can craft, or change the profession and note of one they list."""
+        listed = {r.item_id: r for r in self.repo.crafts([member_id])}
         item = self.catalogue.get(item_id)
-        if item is None:
+        # A listed item can still be changed after a newer catalogue drops it; only a new listing needs it there.
+        if item is None and item_id not in listed:
             raise CraftError("That item is not in the item catalogue", status=404)
-        listed = {r.item_id for r in self.repo.crafts([member_id])}
         if item_id not in listed and len(listed) >= MAX_CRAFTS:
             raise CraftError(f"You can list up to {MAX_CRAFTS} items", status=422)
-        row = self.repo.put(CraftRecord(member_id, item_id, item.name, _profession(profession), _note(note)))
+        name = item.name if item is not None else listed[item_id].item_name
+        row = self.repo.put(CraftRecord(member_id, item_id, name, _profession(profession), _note(note)))
         return MyCraft(self._facts(row), row.profession, row.note, row.added_at)
 
     def remove(self, member_id: int, item_id: int) -> None:
@@ -142,9 +146,9 @@ class CraftService:
 
     def find(self, query: str = "", profession: str | None = None) -> list[ItemCrafters]:
         """The listed items whose name holds every word of `query` (every listed item when it is empty), each with the
-        members who can craft it. Only crafters still in the guild are shown, and an item nobody left can craft is
-        left out. Best name match first, then the best quality and highest item level; within an item, the guild's
-        crafters first, then the highest skill, then by name."""
+        members who can craft it. Members the hub no longer knows are left out, and so is an item only they listed.
+        Best name match first, then the best quality and highest item level; within an item, the guild's crafters
+        first, then the highest skill, then by name."""
         q = " ".join(fold(query).split())
         if q and len(q) < MIN_QUERY:
             raise CraftError(f"Search with at least {MIN_QUERY} letters", status=422)
@@ -152,7 +156,8 @@ class CraftService:
         order: dict[int, int] = {}
         by_item: dict[int, list[CraftRecord]] = defaultdict(list)
         for r in rows:
-            rank = _match(r.item_name, q) if q else 0
+            # Match the name the page shows: the catalogue's today, or the listed one if the catalogue dropped the item.
+            rank = _match(self._name(r), q) if q else 0
             if rank is None:
                 continue
             order[r.item_id] = min(rank, order.get(r.item_id, rank))
@@ -186,6 +191,10 @@ class CraftService:
             r.note,
             r.profession is not None and (r.member_id, r.profession) in named,
         )
+
+    def _name(self, r: CraftRecord) -> str:
+        item = self.catalogue.get(r.item_id)
+        return item.name if item is not None else r.item_name
 
     def _facts(self, r: CraftRecord) -> ItemFacts:
         item = self.catalogue.get(r.item_id)

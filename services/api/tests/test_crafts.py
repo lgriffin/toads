@@ -130,6 +130,24 @@ def test_an_item_the_catalogue_drops_keeps_its_listed_name() -> None:
     svc._catalogue = lambda: ItemCatalogue([])
     mine = svc.mine(1)
     assert (mine[0].item.item_name, mine[0].item.quality) == ("Flask of the Titans", -1)
+    # It can still be changed, but not newly listed by anyone else.
+    assert svc.add(1, TITANS, "alchemy", "Still have it").note == "Still have it"
+    with pytest.raises(CraftError):
+        svc.add(2, TITANS, None, None)
+    assert [f.item.item_name for f in svc.find("titans")] == ["Flask of the Titans"]
+
+
+def test_search_matches_the_catalogues_current_name() -> None:
+    svc = _service()
+    svc.add(1, TITANS, None, None)
+    svc._catalogue = lambda: ItemCatalogue([CatalogueItem(TITANS, "Flask of the Titan Lords", 1, 60, "")])
+    assert [f.item.item_name for f in svc.find("lords")] == ["Flask of the Titan Lords"]
+
+
+def test_a_note_with_a_null_character_is_refused() -> None:
+    with pytest.raises(CraftError) as info:
+        _service().add(1, TITANS, None, "bad\x00note")
+    assert info.value.status == 422
 
 
 # ---------------------------------------------------------------- routes
