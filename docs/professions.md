@@ -38,7 +38,7 @@ The permission is `MANAGE_CRAFTERS`, held by officers for their own nights and b
 and un-naming are on the audit log (`crafter.name`, `crafter.unname`), and a naming that ends because the member dropped the profession as
 `crafter.unlisted`.
 
-## Later
+## Find a crafter
 
-Listing who crafts what to every member, from the bank's loot and recipe data, builds on these two tables
-(`member_professions`, `guild_crafters`): the public side reads them, nothing here changes.
+Members also list the items they can craft, and every member searches them: see [docs/crafters.md](crafters.md). A
+crafter who is one of the guild's crafters for the profession is shown first there.

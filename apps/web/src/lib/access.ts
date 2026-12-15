@@ -73,6 +73,7 @@ export const APPS: readonly App[] = [
           { text: 'Tell your officers which raid nights you will miss', permission: 'report_absence' },
           { text: 'Use your own Warcraft Logs key' },
           { text: 'Set your primary and secondary spec for the officers’ comps' },
+          { text: 'List what you can craft, and find a guild mate who crafts the item you need', permission: 'view_guild_raids' },
           { text: 'Install the Windows app' }
         ]
       },

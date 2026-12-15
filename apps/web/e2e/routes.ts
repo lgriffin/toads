@@ -21,6 +21,7 @@ export const ROUTES = [
   'logs/',
   'logs/pondWed1014/',
   'bank/',
+  'crafters/',
   'me/',
   'me/settings/',
   'welcome/',

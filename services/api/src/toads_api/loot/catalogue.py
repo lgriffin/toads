@@ -32,7 +32,7 @@ class CatalogueItem:
     flavour: str = ""
 
 
-def _fold(s: str) -> str:
+def fold(s: str) -> str:
     """A name as search compares it: case and the typographic apostrophe set aside."""
     return s.casefold().replace("\u2019", "'")
 
@@ -40,7 +40,7 @@ def _fold(s: str) -> str:
 class ItemCatalogue:
     def __init__(self, items: Iterable[CatalogueItem], source: str = "") -> None:
         self._items = {i.id: i for i in items}
-        self._folded = [(_fold(i.name), i) for i in self._items.values()]
+        self._folded = [(fold(i.name), i) for i in self._items.values()]
         # Where the data came from, for docs and the API's answer: "LibItemDB ItemDB-v1.7.0, Forever enUS: ...".
         self.source = source
 
@@ -53,7 +53,7 @@ class ItemCatalogue:
     def search(self, query: str, limit: int = SEARCH_LIMIT) -> list[CatalogueItem]:
         """Items whose name holds every word of `query`: whole-name matches first, then names that start with it, then
         the rest; within each, the best quality and highest item level first, so the big-ticket items lead."""
-        q = " ".join(_fold(query).split())
+        q = " ".join(fold(query).split())
         if len(q) < MIN_QUERY:
             return []
         words = q.split()

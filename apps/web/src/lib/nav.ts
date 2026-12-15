@@ -31,6 +31,7 @@ export const MEMBER_NAV: readonly NavItem[] = [
   { href: '/logs', label: 'Logs' },
   { href: '/highlights', label: 'Highlights' },
   { href: '/bank', label: 'Bank' },
+  { href: '/crafters', label: 'Crafters' },
   { href: '/me', label: 'Me' },
   { href: '/officers', label: 'Officers', officerOnly: true },
   { href: '/admin', label: 'Admin', adminOnly: true }
@@ -52,7 +53,8 @@ export const HUB_MENU: readonly NavItem[] = [
   { href: '/raid', label: 'Raid', hint: 'Your raid night: role, sign-ups and prep' },
   { href: '/logs', label: 'Logs', hint: 'Every raid we logged, fight by fight' },
   { href: '/highlights', label: 'Highlights', hint: 'Photos, live streams and clips from raid night' },
-  { href: '/bank', label: 'Bank', hint: 'Ask the guild bank for flasks and mats' }
+  { href: '/bank', label: 'Bank', hint: 'Ask the guild bank for flasks and mats' },
+  { href: '/crafters', label: 'Find a Crafter', hint: 'Who in the guild can make the item you need' }
 ];
 
 /** The officers' shared tools, under the Officers menu. Each page still shows an officer only their own nights. */

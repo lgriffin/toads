@@ -25,6 +25,7 @@ describe('nav groups', () => {
       '/logs',
       '/highlights',
       '/bank',
+      '/crafters',
       '/me',
       '/officers',
       '/admin'
@@ -47,7 +48,7 @@ describe('top bar menus', () => {
   it('puts Raid and Logs under Hub, then the public pages, and leaves Me and officer pages out of it', () => {
     const groups = hubMenu(memberNav(true, true));
     expect(groups.map((g) => g.label)).toEqual(['Your Hub', 'About the Guild']);
-    expect(hrefs([groups[0]])).toEqual(['/hub', '/raid', '/logs', '/highlights', '/bank']);
+    expect(hrefs([groups[0]])).toEqual(['/hub', '/raid', '/logs', '/highlights', '/bank', '/crafters']);
     expect(hrefs([groups[1]])).toEqual(PUBLIC_NAV.map((i) => i.href));
     expect(hrefs(groups)).not.toContain('/me');
     expect(hrefs(groups).some((h) => h.startsWith('/officers') || h === '/admin')).toBe(false);

@@ -115,6 +115,7 @@ export const TAB_PURPOSE: Record<string, string> = {
   '/logs': 'Every logged raid with guild totals, role medians and reference comparisons.',
   '/highlights': 'Raid night photos with a photo of the week, members’ live streams, and clips.',
   '/bank': 'Bank requests, imports and each raid night’s stock.',
+  '/crafters': 'Find a crafter: who in the guild can make the item you need, from what each member lists on Me.',
   '/me': 'Each member’s own numbers, badges, character claims and the raid nights they will miss.',
   '/officers': 'Character claims, applications, the badge roster, log syncs and each team’s absences.',
   '/welcome': 'The first sign-in checklist for new members.'

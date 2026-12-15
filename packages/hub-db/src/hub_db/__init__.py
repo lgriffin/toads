@@ -46,7 +46,7 @@ from hub_db.models import (
 )
 from hub_db.officer_board import NightLink, OfficerBoardCard
 from hub_db.officer_grants import OfficerGrant
-from hub_db.professions import GuildCrafter, MemberProfession
+from hub_db.professions import GuildCrafter, MemberCraft, MemberProfession
 from hub_db.raid_sheets import RaidSheetSnapshot
 from hub_db.reference import ReferenceComparison, ReferenceJob, ReferenceLogin, ReferenceNight, ReferencePage
 from hub_db.role_badges import DiscordRoleBadge
@@ -93,6 +93,7 @@ __all__ = [
     "Member",
     "MemberAbsence",
     "MemberAward",
+    "MemberCraft",
     "MemberHomeLayout",
     "MemberProfession",
     "MemberSpec",

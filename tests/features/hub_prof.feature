@@ -1,6 +1,6 @@
 # Professions (docs/professions.md): the professions each member picks on Me, and the members officers name as the
-# guild's crafters, the people the guild sends its top end recipes to. Listing who crafts what to every member comes
-# later, with the bank's recipe data.
+# guild's crafters, the people the guild sends its top end recipes to. Find a crafter (docs/crafters.md): each member
+# lists the items they can craft, and every member searches those lists.
 Feature: HUB PROF
 
   @ears_event_driven @member @phase_2_7
@@ -62,3 +62,27 @@ Feature: HUB PROF
   Scenario: REQ-HUB-PROF-007 If a member gives a profession skill above 300, the Classic Forever cap, then the hub shall refuse it
     Given a Wednesday raider
     Then the raider picking "engineering" at 301 is refused
+
+  @ears_event_driven @member @phase_2_7
+  Scenario: REQ-HUB-PROF-008 When a member picks an item from the item catalogue as one they can craft, the hub shall keep it on their list with its profession and note
+    Given a Wednesday raider
+    When the raider searches the item catalogue for "flask of the titans"
+    And the raider lists "Flask of the Titans" as an "alchemy" craft for "Bring the mats"
+    Then the raider's crafts read back as "Flask of the Titans" with "alchemy" and "Bring the mats"
+
+  @ears_ubiquitous @member @phase_2_7
+  Scenario: REQ-HUB-PROF-009 Find a crafter shall show any signed-in member, on a raid night or not, the members who list an item whose name matches their search
+    Given a Wednesday raider
+    And a member on no raid night
+    When the raider picks "engineering" at 300 as "goblin" and "herbalism"
+    And the raider searches the item catalogue for "flask of the titans"
+    And the raider lists "Flask of the Titans" as an "alchemy" craft for "Bring the mats"
+    Then the member on no raid night finds the raider crafting "Flask of the Titans" when searching "titans"
+    And the member on no raid night finds nobody crafting "lionheart"
+    And a visitor is refused find a crafter
+
+  @ears_unwanted_behavior @member @phase_2_7
+  Scenario: REQ-HUB-PROF-010 If a member lists an item that is not in the item catalogue, or puts it down to a gathering skill, then the hub shall refuse it
+    Given a Wednesday raider
+    Then the raider listing an item the catalogue lacks is refused
+    And the raider listing "Flask of the Titans" as a "herbalism" craft is refused

@@ -160,3 +160,63 @@ def sunday_naming_refused(hub: Hub, people: dict[str, Any], profession: str) -> 
 def audit_records(hub: Hub, action: str) -> None:
     with hub.db() as db:
         assert db.scalars(select(AuditEntry).where(AuditEntry.action == action)).first() is not None
+
+
+# ---------------------------------------------------------------- find a crafter
+
+
+@given("a member on no raid night")
+def member_on_no_night(hub: Hub, people: dict[str, Any]) -> None:
+    people["social"] = hub.login(hub.user(nick="Puddle"))
+
+
+@when(parsers.parse('the raider searches the item catalogue for "{query}"'))
+def raider_searches_catalogue(hub: Hub, people: dict[str, Any], query: str) -> None:
+    r = hub.client.get("/api/crafts/items", params={"q": query}, headers=hub.as_(people["raider"]))
+    assert r.status_code == 200, r.text
+    people["items"] = {i["name"]: i["id"] for i in r.json()}
+
+
+@when(parsers.parse('the raider lists "{item}" as an "{profession}" craft for "{note}"'))
+def raider_lists(hub: Hub, people: dict[str, Any], item: str, profession: str, note: str) -> None:
+    path = f"/api/me/crafts/{people['items'][item]}"
+    r = hub.client.put(path, headers=hub.as_(people["raider"]), json={"profession": profession, "note": note})
+    assert r.status_code == 200, r.text
+
+
+@then(parsers.parse('the raider\'s crafts read back as "{item}" with "{profession}" and "{note}"'))
+def crafts_read_back(hub: Hub, people: dict[str, Any], item: str, profession: str, note: str) -> None:
+    got = hub.get("/api/me/crafts", people["raider"]).json()
+    assert [(c["item"]["name"], c["profession"], c["note"]) for c in got] == [(item, profession, note)]
+
+
+@then(parsers.parse('the member on no raid night finds the raider crafting "{item}" when searching "{query}"'))
+def social_finds(hub: Hub, people: dict[str, Any], item: str, query: str) -> None:
+    r = hub.client.get("/api/crafters", params={"q": query}, headers=hub.as_(people["social"]))
+    assert r.status_code == 200, r.text
+    assert [(f["item"]["name"], [c["member_name"] for c in f["crafters"]]) for f in r.json()] == [(item, ["Lilypadd"])]
+
+
+@then(parsers.parse('the member on no raid night finds nobody crafting "{query}"'))
+def social_finds_nobody(hub: Hub, people: dict[str, Any], query: str) -> None:
+    assert hub.client.get("/api/crafters", params={"q": query}, headers=hub.as_(people["social"])).json() == []
+
+
+@then("a visitor is refused find a crafter")
+def visitor_refused(hub: Hub) -> None:
+    assert hub.get("/api/crafters", None).status_code == 401
+
+
+@then("the raider listing an item the catalogue lacks is refused")
+def unknown_item_refused(hub: Hub, people: dict[str, Any]) -> None:
+    r = hub.client.put("/api/me/crafts/999999999", headers=hub.as_(people["raider"]), json={})
+    assert r.status_code == 404
+
+
+@then(parsers.parse('the raider listing "{item}" as a "{profession}" craft is refused'))
+def gathering_refused(hub: Hub, people: dict[str, Any], item: str, profession: str) -> None:
+    found = hub.client.get("/api/crafts/items", params={"q": item}, headers=hub.as_(people["raider"])).json()
+    item_id = next(i["id"] for i in found if i["name"] == item)
+    path = f"/api/me/crafts/{item_id}"
+    r = hub.client.put(path, headers=hub.as_(people["raider"]), json={"profession": profession})
+    assert r.status_code == 422
