@@ -10,8 +10,8 @@ Discord roles in the toads server, so there is no separate account or password. 
 
 Once you are in, the top bar changes:
 
-- **Hub** opens a menu of the pages every member uses (Hub Home, Raid, Logs, Highlights, Bank), and under
-  "About the Guild" the public pages.
+- **Hub** opens a menu of the pages every member uses (Hub Home, Raid, Logs, Highlights, Bank, Find a Crafter),
+  and under "About the Guild" the public pages.
 - **Me** is your own page.
 - The menu under **your name** holds Account Settings, Your Setup, What You Can Do and Log Out.
 
@@ -78,7 +78,7 @@ optionally the last date, and write a short note. The note is only seen by that 
 delete an absence until it has passed. Please add them as early as you can: the officers see them on their calendar and
 in the "Tonight" view before invites.
 
-### Characters, specs and professions
+### Characters, specs, professions and crafts
 
 - **Claim a character** (also at `/me/claim`): search for the character by name. A character whose name matches your
   Discord nickname is approved straight away if you raid on a night; anything else waits for an officer of your raid
@@ -89,6 +89,9 @@ in the "Tonight" view before invites.
   turn it down the reason shows here.
 - **Your specs** and **your professions**, as in setup. If an officer names you the guild's crafter for a profession,
   it says so here with their note on what to send you.
+- **What you can craft:** search for an item by name and press **Add**, then say which profession makes it and add a
+  note if you like ("Bring the mats"). Guild mates find you on **Hub › Find a Crafter**, where you can search by item
+  name or pick a profession to see who makes what. The guild's crafters are listed first.
 
 ### Badges and toads
 

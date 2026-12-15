@@ -18,6 +18,9 @@
   import MemberToads from '$lib/components/MemberToads.svelte';
   import SpecsCard from '$lib/components/SpecsCard.svelte';
   import ProfessionsCard from '$lib/components/ProfessionsCard.svelte';
+  import CraftsCard from '$lib/components/CraftsCard.svelte';
+  import { hubCrafts } from '$lib/crafts';
+  import { previewCraftsBackend } from '$lib/preview/crafts-fake';
   import { previewMyProfessions } from '$lib/preview/professions-fake';
   import { getMe } from '$lib/me-context';
   import { previewAwardsOf } from '$lib/preview/awards-fake';
@@ -128,7 +131,7 @@
   <nav class="jump" aria-label="On this page">
     <a href="#raids">Your raids</a>
     <a href="#absences">Absences</a>
-    <a href="#specs">Characters, specs and professions</a>
+    <a href="#specs">Characters, specs, professions and crafts</a>
     <a href="#badges">Badges and toads</a>
   </nav>
 
@@ -156,6 +159,7 @@
   <div class="part" id="specs">
     <SpecsCard />
     <ProfessionsCard preview={__PREVIEW__ ? previewMyProfessions : null} />
+    <CraftsCard backend={__PREVIEW__ ? previewCraftsBackend() : hubCrafts()} />
     <p class="links">
       <a href="{base}/setup">Add your characters by name, your main and specs</a> · <a href="{base}/me/claim">Claim your characters</a> · <a href="{base}/me/settings">Your name and Warcraft Logs key</a>
     </p>

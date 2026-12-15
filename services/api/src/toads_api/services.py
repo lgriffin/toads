@@ -35,6 +35,8 @@ from toads_api.community.service import CommunityService, RaidDayDirectory
 from toads_api.community.sql_repository import SqlCommunityRepository
 from toads_api.comps.service import CompService
 from toads_api.comps.sql import SqlCompRepository
+from toads_api.crafts.service import CraftService
+from toads_api.crafts.sql import SqlCraftRepository
 from toads_api.discord_api import DiscordAPI, HttpDiscord, MismatchedDiscordApplicationError
 from toads_api.gallery.service import GalleryService
 from toads_api.gallery.sql import SqlGalleryRepository
@@ -98,6 +100,8 @@ class Services:
     role_badges: RoleBadgeService = field(init=False)
     comps: CompService = field(init=False)
     professions: ProfessionService = field(init=False)
+    # Find a crafter: the items members say they can craft (docs/crafters.md).
+    crafts: CraftService = field(init=False)
     officer_board: OfficerBoardService = field(init=False)
     # Each night's loot list: big-ticket items and who is in line for them (docs/loot.md).
     loot: LootService = field(init=False)
@@ -193,6 +197,9 @@ class Services:
         self.role_badges = RoleBadgeService(SqlRoleBadgeRepository(self.db))
         self.comps = CompService(SqlCompRepository(self.db), self.account.shown_names)
         self.professions = ProfessionService(SqlProfessionRepository(self.db), self.account.shown_names)
+        self.crafts = CraftService(
+            SqlCraftRepository(self.db), SqlProfessionRepository(self.db), bundled_items, self.account.shown_names
+        )
         guild_time = ZoneInfo(self.raid_days.timezone)
         self.officer_board = OfficerBoardService(
             SqlBoardRepository(self.db),

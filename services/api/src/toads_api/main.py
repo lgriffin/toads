@@ -23,6 +23,7 @@ from toads_api.bank_grants.routes import include_bank_grants
 from toads_api.bots.routes import include_bots
 from toads_api.community.routes import include_community
 from toads_api.comps.routes import include_comps
+from toads_api.crafts.routes import include_crafts
 from toads_api.discord_api import DiscordAuthError, DiscordError, MismatchedDiscordApplicationError
 from toads_api.gallery.routes import include_gallery
 from toads_api.home.routes import include_home
@@ -133,6 +134,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     include_role_badges(app)
     include_comps(app)
     include_professions(app)
+    include_crafts(app)
     include_home(app)
     include_reference(app)
 

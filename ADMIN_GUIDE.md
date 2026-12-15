@@ -450,6 +450,9 @@ Rules worth knowing:
   admins see everyone who lists a profession and name anyone. Each night's Raid page shows its raiders the guild's
   crafters on that night. Skills cap at 300 and the list is Classic Forever's (no Jewelcrafting). Nothing to set up. Audited as `crafter.name`,
   `crafter.unname` and `crafter.unlisted` (the member dropped the profession).
+- **Find a crafter** ([docs/crafters.md](docs/crafters.md)): members list the items they can craft on Me, picked from
+  the loot list's item catalogue, and every signed-in member searches them on `/crafters` (Hub menu). Up to 100 items a
+  member; migration 0048. Nothing to set up, and not audited (a member's own list).
 - **Logs** ([docs/logs.md](docs/logs.md)): `/logs` lists every raid the sync has analysed, filtered by any mix of
   weekdays, zone and title, with the desktop app's raid analysis per raid and a boss history over the picked days.
   Each raider's own numbers are officers' only: a raid day's officers see the raids held on that day's weekday in full,
