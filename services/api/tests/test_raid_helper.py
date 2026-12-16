@@ -59,8 +59,10 @@ def test_parse_event_reads_both_spellings() -> None:
     assert [(s.id, s.user_id, s.class_name) for s in event.signups] == [("9", 5001, "Tank"), ("10", None, "Melee")]
     older = parse_event({"raidId": EVENT, "serverid": "77", "unixtime": 1, "signups": [{"userid": "5", "class": "X"}]})
     assert (older.id, older.server_id, older.signups[0].user_id, older.signups[0].class_name) == (EVENT, 77, 5, "X")
-    with pytest.raises(RaidHelperError):
-        parse_event({"id": EVENT})
+    assert parse_event({"starttime": "1"}).start == datetime.fromtimestamp(1, UTC)
+    for bad in ({"id": EVENT}, {"startTime": "soon"}, {"startTime": 10**20}):
+        with pytest.raises(RaidHelperError):
+            parse_event(bad)
 
 
 def _client(handler: httpx.MockTransport) -> HttpRaidHelper:
@@ -101,6 +103,7 @@ async def test_http_client_sends_the_key_and_the_documented_bodies() -> None:
         (httpx.Response(401, text="nope"), "Raid-Helper answered 401: the API key was refused", 401),
         (httpx.Response(500, text="oops"), "Raid-Helper answered 500", 500),
         (httpx.Response(200, json=[1, 2]), "Raid-Helper sent something that is not an event", 502),
+        (httpx.Response(200, text=""), "Raid-Helper sent something that is not an event", 502),
     ],
 )
 @pytest.mark.anyio
@@ -124,6 +127,7 @@ async def test_http_client_says_when_raid_helper_is_unreachable() -> None:
 
 
 TODAY = date(2026, 10, 19)  # a Monday
+NOW = datetime(2026, 10, 19, 12, tzinfo=UTC)
 
 
 def _sync(api: FakeRaidHelper | None) -> tuple[RaidHelperSync, AbsenceService]:
@@ -138,6 +142,7 @@ def _sync(api: FakeRaidHelper | None) -> tuple[RaidHelperSync, AbsenceService]:
         {"wed": "Wednesday"},
         77,
         ZoneInfo("Europe/Paris"),
+        now=lambda: NOW,
     )
     return sync, absences
 
@@ -145,7 +150,7 @@ def _sync(api: FakeRaidHelper | None) -> tuple[RaidHelperSync, AbsenceService]:
 @pytest.mark.anyio
 async def test_members_without_a_discord_id_and_raid_helper_errors_are_handled() -> None:
     api = FakeRaidHelper()
-    api.add_event(EVENT, datetime(2026, 10, 21, 18, 30, tzinfo=UTC), None)
+    api.add_event(EVENT, datetime(2026, 10, 21, 18, 30, tzinfo=UTC), 77)
     sync, absences = _sync(api)
     absences.report(1, "wed", date(2026, 10, 21), date(2026, 10, 21), "Away")
     absences.report(9, "wed", date(2026, 10, 21), date(2026, 10, 21), "Away")
@@ -165,3 +170,37 @@ async def test_members_without_a_discord_id_and_raid_helper_errors_are_handled()
     with pytest.raises(AbsenceError) as exc:
         await off.plan("wed", EVENT)
     assert exc.value.status == 503
+
+
+@pytest.mark.anyio
+async def test_events_started_or_on_no_known_server_are_refused() -> None:
+    api = FakeRaidHelper()
+    api.add_event("1300000000000000002", datetime(2026, 10, 19, 11, tzinfo=UTC), 77)  # today, started an hour ago
+    api.add_event("1300000000000000003", datetime(2026, 10, 21, 18, 30, tzinfo=UTC), None)
+    sync, _ = _sync(api)
+    for event, message in (
+        ("1300000000000000002", "That event has already started"),
+        ("1300000000000000003", "That event is on another Discord server"),
+    ):
+        with pytest.raises(AbsenceError) as exc:
+            await sync.plan("mon", event)
+        assert (exc.value.status, exc.value.message) == (422, message)
+
+
+@pytest.mark.anyio
+async def test_every_sign_up_a_member_holds_is_moved_to_absence() -> None:
+    api = FakeRaidHelper()
+    api.add_event(EVENT, datetime(2026, 10, 21, 18, 30, tzinfo=UTC), 77)
+    api.sign_up(EVENT, 5001, "Tank")
+    api.sign_up(EVENT, 5001, "Melee")
+    api.sign_up(EVENT, 5002, "Absence")
+    sync, absences = _sync(api)
+    absences.report(1, "wed", date(2026, 10, 21), date(2026, 10, 21), "Away")
+    absences.report(2, "wed", date(2026, 10, 21), date(2026, 10, 21), "Away")
+    plan = await sync.plan("wed", EVENT)
+    assert [(s.action, s.current_class) for s in plan.sign_offs] == [
+        (Action.SWITCH, "Tank, Melee"),
+        (Action.ALREADY, "Absence"),
+    ]
+    await sync.send("wed", EVENT)
+    assert [s.class_name for s in api.events[EVENT].signups] == ["Absence"] * 3

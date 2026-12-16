@@ -64,9 +64,13 @@ def _int(value: object) -> int | None:
 
 def parse_event(data: dict[str, Any]) -> RaidHelperEvent:
     """An event as Raid-Helper's API sends it. Raid-Helper's own pages read both spellings of a few keys, so this does
-    too (`signUps`/`signups`, `startTime`/`unixtime`, `serverId`/`serverid`)."""
-    start = data.get("startTime", data.get("unixtime"))
-    if start is None:
+    too (`signUps`/`signups`, `startTime`/`starttime`/`unixtime`, `serverId`/`serverid`)."""
+    start = _int(data.get("startTime", data.get("starttime", data.get("unixtime"))))
+    try:
+        when = datetime.fromtimestamp(start, UTC) if start is not None else None
+    except (OverflowError, OSError, ValueError):
+        when = None
+    if when is None:
         raise RaidHelperError("Raid-Helper sent an event without a start time", status=502)
     signups = []
     for s in data.get("signUps", data.get("signups")) or []:
@@ -84,7 +88,7 @@ def parse_event(data: dict[str, Any]) -> RaidHelperEvent:
         id=str(data.get("id", data.get("raidId", ""))),
         title=str(data.get("title") or data.get("displayTitle") or ""),
         server_id=_int(data.get("serverId", data.get("serverid"))),
-        start=datetime.fromtimestamp(int(start), UTC),
+        start=when,
         signups=signups,
     )
 
@@ -123,7 +127,10 @@ class HttpRaidHelper:
         return response
 
     async def event(self, event_id: str) -> RaidHelperEvent:
-        data = (await self._send("GET", f"/events/{event_id}")).json()
+        try:
+            data = (await self._send("GET", f"/events/{event_id}")).json()
+        except ValueError:
+            data = None
         if not isinstance(data, dict):
             raise RaidHelperError("Raid-Helper sent something that is not an event", status=502)
         return parse_event(data)

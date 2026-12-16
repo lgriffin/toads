@@ -11,11 +11,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date, tzinfo
+from datetime import date, datetime, tzinfo
 from enum import StrEnum
 
+import anyio
+
 from toads_api.absences.service import AbsenceError, AbsenceService, AbsenceView
-from toads_api.raid_helper_api import ABSENCE, RaidHelperAPI, RaidHelperError, RaidHelperEvent
+from toads_api.raid_helper_api import ABSENCE, EventSignup, RaidHelperAPI, RaidHelperError, RaidHelperEvent
 
 # What Raid-Helper's log shows beside the sign-up. Never the member's own note: that is for the night's officers.
 REASON = "Absence reported on the toads hub"
@@ -79,6 +81,7 @@ class RaidHelperSync:
         day_names: Mapping[str, str],
         guild_id: int,
         zone: tzinfo,
+        now: Callable[[], datetime],
     ) -> None:
         self._absences = absences
         self._api = api
@@ -87,6 +90,7 @@ class RaidHelperSync:
         self._day_names = dict(day_names)
         self._guild_id = guild_id
         self._zone = zone
+        self._now = now
 
     @property
     def configured(self) -> bool:
@@ -106,12 +110,13 @@ class RaidHelperSync:
             raise AbsenceError(exc.message, status=502) from None
 
     def _night(self, raid_day: str, event: RaidHelperEvent) -> date:
-        """The event's date in guild time, once it is on this server, ahead and on one of `raid_day`'s nights."""
-        if event.server_id is not None and event.server_id != self._guild_id:
+        """The event's date in guild time, once it is on this server, not yet started and on one of `raid_day`'s
+        nights. An event that does not say which server it is on is refused too."""
+        if event.server_id != self._guild_id:
             raise AbsenceError("That event is on another Discord server", status=422)
+        if event.start <= self._now():
+            raise AbsenceError("That event has already started", status=422)
         night = event.start.astimezone(self._zone).date()
-        if night < self._absences.today():
-            raise AbsenceError("That event has already happened", status=422)
         weekday = self._weekdays.get(raid_day)
         if weekday is not None and night.weekday() != weekday:
             name = self._day_names.get(raid_day, raid_day)
@@ -126,19 +131,19 @@ class RaidHelperSync:
         for a in self._absences.on_night(raid_day, night):
             away.setdefault(a.member_id, a)
         users = self._discord_ids(away)
-        by_user = {s.user_id: s for s in event.signups if s.user_id is not None}
         out = []
         for member_id, a in away.items():
             user = users.get(member_id)
             if user is None:
                 continue
-            signup = by_user.get(user)
-            if signup is None:
+            mine = [s for s in event.signups if s.user_id == user]
+            others = _not_absence(mine)
+            if not mine:
                 action, current = Action.ADD, ""
-            elif signup.class_name.casefold() == ABSENCE.casefold():
-                action, current = Action.ALREADY, signup.class_name
+            elif not others:
+                action, current = Action.ALREADY, mine[0].class_name
             else:
-                action, current = Action.SWITCH, signup.class_name
+                action, current = Action.SWITCH, ", ".join(dict.fromkeys(s.class_name for s in others))
             outcome = Outcome.UNCHANGED if action is Action.ALREADY else Outcome.PLANNED
             out.append(SignOff(member_id, a.member_name, action, current, outcome))
         return sorted(out, key=lambda s: (s.member_name.casefold(), s.member_id))
@@ -149,7 +154,8 @@ class RaidHelperSync:
         event_id = event_id_from(event_text)
         event = await self._event(api, event_id)
         night = self._night(raid_day, event)
-        return SignOffPlan(event.id or event_id, event.title, night, self._sign_offs(raid_day, night, event))
+        planned = await anyio.to_thread.run_sync(self._sign_offs, raid_day, night, event)
+        return SignOffPlan(event.id or event_id, event.title, night, planned)
 
     async def send(self, raid_day: str, event_text: str) -> SignOffPlan:
         """Sign off everyone in the plan. One refusal does not stop the rest; each sign-off says how it went."""
@@ -157,9 +163,8 @@ class RaidHelperSync:
         event_id = event_id_from(event_text)
         event = await self._event(api, event_id)
         night = self._night(raid_day, event)
-        planned = self._sign_offs(raid_day, night, event)
-        users = {s.user_id: s for s in event.signups if s.user_id is not None}
-        ids = self._discord_ids(s.member_id for s in planned)
+        planned = await anyio.to_thread.run_sync(self._sign_offs, raid_day, night, event)
+        ids = await anyio.to_thread.run_sync(self._discord_ids, [s.member_id for s in planned])
         done = []
         for s in planned:
             if s.action is Action.ALREADY:
@@ -169,12 +174,18 @@ class RaidHelperSync:
                 if s.action is Action.ADD:
                     await api.add_signup(event_id, ids[s.member_id], ABSENCE, REASON)
                 else:
-                    await api.change_signup(event_id, users[ids[s.member_id]].id, ABSENCE)
+                    # Every sign-up they hold that is not Absence yet, so none is left behind in its old class.
+                    for signup in _not_absence([x for x in event.signups if x.user_id == ids[s.member_id]]):
+                        await api.change_signup(event_id, signup.id, ABSENCE)
             except RaidHelperError as exc:
                 done.append(_with(s, Outcome.FAILED, exc.message))
             else:
                 done.append(_with(s, Outcome.SENT))
         return SignOffPlan(event.id or event_id, event.title, night, done)
+
+
+def _not_absence(signups: list[EventSignup]) -> list[EventSignup]:
+    return [s for s in signups if s.class_name.casefold() != ABSENCE.casefold()]
 
 
 def _with(s: SignOff, outcome: Outcome, reason: str = "") -> SignOff:

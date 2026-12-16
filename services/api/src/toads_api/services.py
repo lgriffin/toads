@@ -284,6 +284,7 @@ class Services:
             {d.id: d.name for d in self.raid_days.raid_days},
             guild_id=self.settings.discord_guild_id,
             zone=zone,
+            now=lambda: datetime.fromtimestamp(self.clock(), UTC),
         )
         self.sign_ins = SignInService(
             SqlSignInRepository(self.db),

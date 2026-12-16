@@ -24,7 +24,9 @@
   });
 
   const toSend = $derived(plan ? plan.sign_offs.filter((s) => s.outcome === 'planned').length : 0);
-  const sent = $derived(plan ? plan.sign_offs.some((s) => s.outcome === 'sent' || s.outcome === 'failed') : false);
+  // Sending again only retries what Raid-Helper turned down: the rest reads as already Absence.
+  const failed = $derived(plan ? plan.sign_offs.filter((s) => s.outcome === 'failed').length : 0);
+  const sent = $derived(plan ? plan.sign_offs.some((s) => s.outcome === 'sent') : false);
 
   async function run(step: 'plan' | 'send', e?: SubmitEvent) {
     e?.preventDefault();
@@ -98,6 +100,9 @@
           <button class="btn primary" type="button" disabled={busy} onclick={() => run('send')}>
             Sign off {toSend} {toSend === 1 ? 'raider' : 'raiders'}
           </button>
+        {:else if failed}
+          <p class="err" role="alert">Raid-Helper turned down {failed === 1 ? 'one sign-off' : `${failed} sign-offs`}.</p>
+          <button class="btn primary" type="button" disabled={busy} onclick={() => run('send')}>Try {failed === 1 ? 'it' : 'them'} again</button>
         {:else if sent}
           <p class="ok" role="status">Done. Check again any time; sending twice changes nothing.</p>
         {/if}
