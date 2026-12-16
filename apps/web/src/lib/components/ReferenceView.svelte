@@ -126,7 +126,7 @@
             id="ref-report"
             autocomplete="off"
             spellcheck="false"
-            placeholder="https://classic.warcraftlogs.com/reports/…"
+            placeholder="https://forever.warcraftlogs.com/reports/…"
             bind:value={report}
             aria-invalid={reportErr ? 'true' : undefined}
             aria-describedby={reportErr ? 'ref-report-err' : 'ref-import-hint'}
