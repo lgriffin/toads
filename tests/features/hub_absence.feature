@@ -63,3 +63,38 @@ Feature: HUB ABSENCE
     When the raider changes it to "2026-10-28" to "2026-10-28" saying "Moved shift"
     Then the Wednesday officer sees nobody away on "2026-10-21"
     And the Wednesday officer sees "Hopscotch" away on "2026-10-28" and "2026-10-28" saying "Moved shift"
+
+  @ears_event_driven @raid_leader @phase_2_7
+  Scenario: REQ-HUB-ABSENCE-007 When a raid night's officer sends its absences to that night's Raid-Helper event, the hub shall give each member with an absence that night an Absence sign-up, move any of them signed up as another class to Absence, and leave everyone else's sign-up alone; checking first and sending again shall change nothing
+    Given today is "2026-10-19"
+    And a Wednesday raider "Hopscotch"
+    And a Wednesday officer
+    And the raider reports an absence from Wednesday from "2026-10-21" to "2026-10-21" saying "Late shift"
+    And a Wednesday raider "Ribbit" with an absence on "2026-10-21"
+    And a Wednesday raider "Croak" with no absence
+    And a Raid-Helper event on "2026-10-21" where Ribbit is signed up as "Tank" and Croak as "Melee"
+    When the Wednesday officer checks the event
+    Then the check plans to add "Hopscotch" and move "Ribbit" from "Tank"
+    And Raid-Helper has not been changed
+    When the Wednesday officer sends the absences to the event
+    Then Raid-Helper shows Hopscotch and Ribbit as "Absence" and Croak as "Melee"
+    When the Wednesday officer sends the absences to the event
+    Then every sign-off is unchanged
+
+  @ears_unwanted_behavior @raid_leader @phase_2_7
+  Scenario: REQ-HUB-ABSENCE-008 If the Raid-Helper event is not on one of the team's raid nights, is on another Discord server, has already happened, or Raid-Helper is not connected, or the caller is not that night's officer, then the hub shall refuse and sign nobody off; a sign-up Raid-Helper turns down shall be reported without stopping the rest
+    Given today is "2026-10-19"
+    And a Wednesday raider "Hopscotch"
+    And a Wednesday officer
+    And a Sunday officer
+    And the raider reports an absence from Wednesday from "2026-10-21" to "2026-10-21" saying "Late shift"
+    Then sending to an event on "2026-10-22" is refused as invalid
+    And sending to an event on "2026-10-14" is refused as invalid
+    And sending to an event on another Discord server is refused as invalid
+    And sending to an event Raid-Helper does not have is refused as missing
+    And the raider and the Sunday officer are refused Wednesday's sending
+    And Raid-Helper has not been changed
+    When Raid-Helper turns down Hopscotch's sign-up
+    Then sending reports Hopscotch's sign-off as failed with Raid-Helper's reason
+    When Raid-Helper is not connected
+    Then sending is refused as not connected

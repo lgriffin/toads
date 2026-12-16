@@ -31,6 +31,7 @@
   import OfficerBoard from '$lib/components/OfficerBoard.svelte';
   import PondHero from '$lib/components/PondHero.svelte';
   import TeamAbsences from '$lib/components/TeamAbsences.svelte';
+  import RaidHelperSignOff from '$lib/components/RaidHelperSignOff.svelte';
 
   // One raid night's own officer section: tonight at a glance (who is away, the pinned Drive documents), its members' character claims, its team's absences, its task board, its loot priority and its interview panel. Only that
   // night's officers see it (global officers and super admins see every night); another night's officers get a
@@ -89,6 +90,7 @@
         <p>Everyone on {name} who has said they will miss a night after this one too, with their note.</p>
       </div>
       <div class="card"><TeamAbsences backend={absences} {day} {name} heading={false} /></div>
+      <div class="card"><RaidHelperSignOff backend={absences} {day} {name} /></div>
     </section>
 
     <div class="band"><OfficerBoard backend={board} {day} dayName={name} /></div>

@@ -65,6 +65,10 @@ class Settings(BaseSettings):
     # only while its channel is live (docs/highlights.md). Empty: streams show until ended or 12 hours pass.
     twitch_client_id: str = ""
     twitch_client_secret: SecretStr = SecretStr("")
+    # Raid-Helper (docs/absences.md "Raid-Helper"): the server's API key from `/apikey` in Discord, so a night's
+    # officers can sign off its absences on a Raid-Helper event. Empty: the officers' panel says it is not connected.
+    raid_helper_api_key: SecretStr = SecretStr("")
+    raid_helper_api_base: str = "https://raid-helper.xyz/api/v4"
     session_ttl_seconds: int = Field(default=7 * 24 * 3600, gt=0)
     # REQ-HUB-RBAC-002: Discord roles are re-read at least this often.
     role_refresh_seconds: int = Field(default=15 * 60, gt=0, le=15 * 60)

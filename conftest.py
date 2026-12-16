@@ -27,6 +27,7 @@ from toads_api.services import Services
 from toads_api.sessions import SESSION_COOKIE
 from toads_api.settings import Settings
 from toads_api.testing.fake_discord import FakeDiscordState, FakeUser, create_fake_discord
+from toads_api.testing.fake_raid_helper import FakeRaidHelper
 
 HUB = "https://hub.test"
 DISCORD = "https://discord.test"
@@ -102,6 +103,7 @@ class Hub:
         Base.metadata.create_all(self.engine)
         self.db: sessionmaker[Session] = sessionmaker(self.engine, expire_on_commit=False)
         self.redis = FakeAsyncRedis()
+        self.raid_helper = FakeRaidHelper()
         settings = make_settings()
         http = httpx.AsyncClient(transport=httpx.ASGITransport(app=self.fake_app))
         self.services = Services(
@@ -122,6 +124,7 @@ class Hub:
             notifier=RedisOutbox(self.redis),
             clock=lambda: self.now,
             http=http,
+            raid_helper_api=self.raid_helper,
         )
         self.app = create_app(self.services)
         self.client = TestClient(self.app, base_url=HUB)

@@ -73,6 +73,14 @@ class AbsenceService:
         self._weekdays = dict(weekdays)
         self._today = today
 
+    def today(self) -> date:
+        """Today in guild time."""
+        return self._today()
+
+    def on_night(self, raid_day: str, night: date) -> list[AbsenceView]:
+        """The absences on `raid_day`'s team that cover `night`."""
+        return [a for a in self._views(self.repo.for_day(raid_day, night)) if a.first_date <= night <= a.last_date]
+
     def nights(self, raid_day: str, first: date, last: date) -> list[date]:
         """The raid nights of `raid_day` from `first` to `last`, both included."""
         weekday = self._weekdays.get(raid_day)

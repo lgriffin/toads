@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayName, monthGrid, raidDaysOf, rangeLabel, weekdayOf, type Absence } from './absences';
+import { dayName, monthGrid, raidDaysOf, rangeLabel, signOffLine, weekdayOf, type Absence } from './absences';
 import { dayToad, defaultDay } from './raid-page';
 
 const NAMES = { wed: 'Wednesday', sun: 'Sunday' };
@@ -63,5 +63,20 @@ describe('calendar helpers', () => {
     // A night whose config id the web app does not know still finds its toad by name.
     expect(dayToad('t3', 'Thursday')).toBe('days/thursday-toad-badge');
     expect(dayToad('fri')).toBe('ranks/member-badge');
+  });
+});
+
+describe('signOffLine', () => {
+  const base = { member_id: 1, member_name: 'Ribbit', current_class: '', reason: '' } as const;
+  it('says what a Raid-Helper sign-off will do and did', () => {
+    expect(signOffLine({ ...base, action: 'add', outcome: 'planned' })).toBe('Signs up as Absence');
+    expect(signOffLine({ ...base, action: 'add', outcome: 'sent' })).toBe('Signed up as Absence');
+    expect(signOffLine({ ...base, action: 'switch', current_class: 'Tank', outcome: 'planned' })).toBe('Moves from Tank to Absence');
+    expect(signOffLine({ ...base, action: 'switch', current_class: 'Tank', outcome: 'sent' })).toBe('Moved from Tank to Absence');
+    expect(signOffLine({ ...base, action: 'already', current_class: 'Absence', outcome: 'unchanged' })).toBe('Already Absence');
+    expect(signOffLine({ ...base, action: 'add', outcome: 'failed', reason: 'Raid-Helper answered 400' })).toBe(
+      'Not signed off: Raid-Helper answered 400'
+    );
+    expect(signOffLine({ ...base, action: 'add', outcome: 'failed' })).toBe('Not signed off: Raid-Helper refused it');
   });
 });

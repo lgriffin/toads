@@ -100,6 +100,10 @@ class AccountService:
     def shown_names(self, member_ids: Iterable[int]) -> dict[int, str]:
         return {n.member_id: shown_name(n) for n in self.repo.names(member_ids)}
 
+    def discord_ids(self, member_ids: Iterable[int]) -> dict[int, int]:
+        """Each member's Discord user id, by member id."""
+        return {n.member_id: n.discord_user_id for n in self.repo.names(member_ids)}
+
     def choose_name(self, member_id: int, source: NameSource, character_id: int | None = None) -> AccountSettings:
         names = self._names(member_id)
         if source is NameSource.DISCORD:

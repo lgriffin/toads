@@ -3,7 +3,16 @@
  * no hub behind them. Dates are counted from today so the sample never goes stale; changes last until a reload.
  */
 import { ApiError, type Session } from '$lib/api';
-import { isoDate, weekdayOf, type Absence, type AbsenceIn, type AbsencesBackend, type TeamAbsences } from '$lib/absences';
+import {
+  isoDate,
+  weekdayOf,
+  type Absence,
+  type AbsenceIn,
+  type AbsencesBackend,
+  type SignOff,
+  type SignOffPlan,
+  type TeamAbsences
+} from '$lib/absences';
 import type { PreviewRole } from './gate';
 import { NIGHT_IDS, NIGHT_NAMES } from '$lib/nights';
 
@@ -67,6 +76,28 @@ function check(day: string, body: AbsenceIn, editing?: Absence): Pick<Absence, '
   return { first_date, last_date, note, nights };
 }
 
+/** The preview's Raid-Helper event: the day's next night, where Ribbit had signed up as a tank. */
+const RAID_HELPER_SIGNUPS: Record<string, string> = { Ribbit: 'Tank' };
+const signedOff = new Set<string>();
+
+function raidHelperPlan(day: string, event: string, sending: boolean): SignOffPlan {
+  const id = event.match(/\d{17,20}/g)?.at(-1);
+  if (!id) throw new ApiError(422, "Paste the Raid-Helper event's link or id");
+  const date = night(day, 0);
+  const away = rows.filter((r) => r.raid_day === day && r.first_date <= date && date <= r.last_date);
+  const sign_offs: SignOff[] = away
+    .map((a): SignOff => {
+      const key = `${id}:${a.member_id}`;
+      const current = signedOff.has(key) ? 'Absence' : (RAID_HELPER_SIGNUPS[a.member_name] ?? '');
+      const action = current === 'Absence' ? 'already' : current ? 'switch' : 'add';
+      if (sending) signedOff.add(key);
+      const outcome = action === 'already' ? 'unchanged' : sending ? 'sent' : 'planned';
+      return { member_id: a.member_id, member_name: a.member_name, action, current_class: current, outcome, reason: '' };
+    })
+    .sort((x, y) => x.member_name.localeCompare(y.member_name));
+  return { event_id: id, title: 'Karazhan', night: date, sign_offs };
+}
+
 const soonest = (a: Absence, b: Absence) => a.first_date.localeCompare(b.first_date) || a.id - b.id;
 
 export const previewAbsences: AbsencesBackend = {
@@ -97,5 +128,14 @@ export const previewAbsences: AbsencesBackend = {
       absent: absences.filter((a) => a.first_date <= date && date <= a.last_date)
     }));
     return { raid_day: day, nights, absences };
+  },
+  async raidHelperConnected() {
+    return true;
+  },
+  async raidHelperPlan(day: string, event: string) {
+    return raidHelperPlan(day, event, false);
+  },
+  async raidHelperSend(day: string, event: string) {
+    return raidHelperPlan(day, event, true);
   }
 };

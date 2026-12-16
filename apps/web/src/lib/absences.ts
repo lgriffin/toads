@@ -54,6 +54,34 @@ export const cancelAbsence = (id: number, f: Fetch = fetch) =>
 export const teamAbsences = (day: string, f: Fetch = fetch) =>
   call<TeamAbsences>(f, `/api/days/${encodeURIComponent(day)}/absences`);
 
+/** One member a Raid-Helper send signs off (docs/absences.md "Raid-Helper"). */
+export interface SignOff {
+  member_id: number;
+  member_name: string;
+  /** add: not signed up yet; switch: moved from `current_class` to Absence; already: Absence already. */
+  action: 'add' | 'switch' | 'already';
+  current_class: string;
+  outcome: 'planned' | 'sent' | 'unchanged' | 'failed';
+  /** Raid-Helper's reason when it failed. */
+  reason: string;
+}
+
+export interface SignOffPlan {
+  event_id: string;
+  title: string;
+  /** ISO date of the event in guild time. */
+  night: string;
+  sign_offs: SignOff[];
+}
+
+const raidHelperPath = (day: string, step = '') =>
+  `/api/days/${encodeURIComponent(day)}/absences/raid-helper${step ? `/${step}` : ''}`;
+export const raidHelperStatus = (day: string, f: Fetch = fetch) => call<{ configured: boolean }>(f, raidHelperPath(day));
+export const raidHelperPlan = (day: string, event: string, f: Fetch = fetch) =>
+  call<SignOffPlan>(f, raidHelperPath(day, 'plan'), { method: 'POST', body: JSON.stringify({ event }) });
+export const raidHelperSend = (day: string, event: string, f: Fetch = fetch) =>
+  call<SignOffPlan>(f, raidHelperPath(day, 'send'), { method: 'POST', body: JSON.stringify({ event }) });
+
 /** Where the calendar reads and writes: the hub, or the preview's sample data. */
 export interface AbsencesBackend {
   mine(): Promise<Absence[]>;
@@ -61,6 +89,11 @@ export interface AbsencesBackend {
   change(day: string, id: number, body: AbsenceIn): Promise<Absence>;
   cancel(id: number): Promise<void>;
   team(day: string): Promise<TeamAbsences>;
+  /** Whether the hub holds Raid-Helper's API key. */
+  raidHelperConnected(day: string): Promise<boolean>;
+  /** Who sending to the event (its link or id) would sign off; changes nothing. */
+  raidHelperPlan(day: string, event: string): Promise<SignOffPlan>;
+  raidHelperSend(day: string, event: string): Promise<SignOffPlan>;
 }
 
 export const hubAbsences: AbsencesBackend = {
@@ -68,8 +101,19 @@ export const hubAbsences: AbsencesBackend = {
   report: (day, body) => reportAbsence(day, body),
   change: (day, id, body) => changeAbsence(day, id, body),
   cancel: (id) => cancelAbsence(id),
-  team: (day) => teamAbsences(day)
+  team: (day) => teamAbsences(day),
+  raidHelperConnected: async (day) => (await raidHelperStatus(day)).configured,
+  raidHelperPlan: (day, event) => raidHelperPlan(day, event),
+  raidHelperSend: (day, event) => raidHelperSend(day, event)
 };
+
+/** What a sign-off did or will do, in a line an officer reads. */
+export function signOffLine(s: SignOff): string {
+  if (s.outcome === 'failed') return `Not signed off: ${s.reason || 'Raid-Helper refused it'}`;
+  if (s.action === 'already') return 'Already Absence';
+  const what = s.action === 'switch' ? `Moved from ${s.current_class} to Absence` : 'Signed up as Absence';
+  return s.outcome === 'sent' ? what : what.replace('Moved', 'Moves').replace('Signed up', 'Signs up');
+}
 
 export function absenceError(e: unknown): string {
   if (!(e instanceof ApiError)) return 'Something went wrong; try again.';
