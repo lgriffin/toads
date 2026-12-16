@@ -243,7 +243,7 @@ The bank bot's token must differ from the hub service token: only the bank bot m
 | `TOADS_BREAK_GLASS_ADMIN_ID` | no | empty | The break-glass admin's Discord user id (section 6). |
 | `TOADS_WCL_CLIENT_ID` | no | empty | Warcraft Logs client for the reference login. Empty turns the login off. |
 | `TOADS_WCL_CLIENT_SECRET` | no | empty | Its secret. Secret. |
-| `TOADS_WCL_SITE_URL` | no | `https://fresh.warcraftlogs.com` | The Warcraft Logs site the login goes through. |
+| `TOADS_WCL_SITE_URL` | no | `https://forever.warcraftlogs.com` | The Warcraft Logs site the login goes through: WoW Forever's. |
 | `TOADS_WCL_REDIRECT_URI` | no | `{TOADS_PUBLIC_BASE_URL}/api/reference/login/callback` | Must be registered on the Warcraft Logs client. |
 | `TOADS_BANK_URL` | no | empty | `toadsbank-api`'s base URL. Empty: bank routes answer 503. |
 | `TOADS_BANK_SERVICE_TOKEN` | no | empty | Shared with ToadsBank. Empty: bank off. Secret. |
@@ -262,7 +262,7 @@ The bank bot's token must differ from the hub service token: only the bank bot m
 | `TOADS_WCL_CLIENT_ID` | yes | | The guild's Warcraft Logs client id (the guild key). |
 | `TOADS_WCL_CLIENT_SECRET` | yes | | Its secret. Secret. |
 | `TOADS_WCL_GUILD_ID` | yes | | The guild's Warcraft Logs id. |
-| `TOADS_WCL_API_URL` | no | `https://fresh.warcraftlogs.com/api/v2/client` | Warcraft Logs GraphQL endpoint. |
+| `TOADS_WCL_API_URL` | no | `https://forever.warcraftlogs.com/api/v2/client` | Warcraft Logs GraphQL endpoint: WoW Forever's site, where the guild raids. Each site has its own guild ids, so `TOADS_WCL_GUILD_ID` must be the guild's id on this site. |
 | `TOADS_WCL_THROTTLE_MS` | no | `250` | Pause between Warcraft Logs calls. |
 | `TOADS_WCL_MAX_RETRIES` | no | `3` | Retries per Warcraft Logs call. |
 | `TOADS_CREDENTIALS_KEYS` | yes | | The same value as the API's. Secret. |

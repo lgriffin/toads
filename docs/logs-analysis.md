@@ -43,9 +43,11 @@ Keep the client id and secret to yourself: they go into the server's env files i
 
 ## 2. The guild's Warcraft Logs id
 
-Open the guild's page on Warcraft Logs (search for Toads on Spineshatter). The id is the number in the address, for
-example `https://fresh.warcraftlogs.com/guild/id/123456` means `123456`. If the address shows the guild's name
-instead, the desktop app's `config.json` has the same number as `guild_id`.
+Open the guild's page on WoW Forever's Warcraft Logs site, `https://forever.warcraftlogs.com` (search for toads). The id
+is the number in the address, for example `https://forever.warcraftlogs.com/guild/id/123456` means `123456`. Each
+Warcraft Logs site (Forever, Classic, TBC Anniversary) has its own guild pages and ids, so the old TBC guild's id on
+`fresh.warcraftlogs.com` finds none of the Forever raids. If the address shows the guild's name instead, the desktop
+app's `config.json` has the same number as `guild_id` once its game is WoW Forever.
 
 ## 3. Fill in the worker's settings
 
@@ -58,7 +60,7 @@ sudo -u toads nano /opt/toads/services/worker/.env
 | `TOADS_WCL_CLIENT_ID` | the client id from step 1 |
 | `TOADS_WCL_CLIENT_SECRET` | its secret |
 | `TOADS_WCL_GUILD_ID` | the number from step 2 |
-| `TOADS_WCL_API_URL` | leave the default (`https://fresh.warcraftlogs.com/api/v2/client`) for Anniversary realms |
+| `TOADS_WCL_API_URL` | leave it out: the default is WoW Forever's site (`https://forever.warcraftlogs.com/api/v2/client`). Delete a line that still names `fresh.warcraftlogs.com` |
 | `TOADS_SYNC_REFRESH_MINUTES` | optional; how often the sync looks for new reports (default `15`, `0` turns it off) |
 | `TOADS_SYNC_RESERVE_PERCENT` | optional; the share of the guild key's hourly Warcraft Logs points the sync leaves unspent (default `20`) |
 | `TOADS_SYNC_BATCH` | optional; a cap on reports per sync run on top of the rate limit (default `0`, no cap) |

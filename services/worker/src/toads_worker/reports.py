@@ -6,7 +6,14 @@ import re
 from urllib.parse import urlparse
 
 REPORT_CODE = re.compile(r"^[A-Za-z0-9]{16}$")
-_WCL_HOSTS = {"warcraftlogs.com", "classic.warcraftlogs.com", "fresh.warcraftlogs.com", "vanilla.warcraftlogs.com"}
+_WCL_HOSTS = {
+    "warcraftlogs.com",
+    "classic.warcraftlogs.com",
+    "fresh.warcraftlogs.com",
+    "forever.warcraftlogs.com",
+    "sod.warcraftlogs.com",
+    "vanilla.warcraftlogs.com",
+}
 
 
 class InvalidReportCodeError(ValueError):

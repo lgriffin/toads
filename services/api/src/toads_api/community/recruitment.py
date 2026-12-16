@@ -92,6 +92,7 @@ LOGS_HOSTS = frozenset(
         "www.warcraftlogs.com",
         "classic.warcraftlogs.com",
         "fresh.warcraftlogs.com",
+        "forever.warcraftlogs.com",
         "sod.warcraftlogs.com",
     }
 )
