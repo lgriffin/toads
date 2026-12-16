@@ -564,6 +564,7 @@ def day_8(world: World) -> None:
 @then("a Warcraft Logs link must be an https link to warcraftlogs.com")
 def logs_link() -> None:
     assert recruitment.valid_logs_url("https://fresh.warcraftlogs.com/character/eu/spineshatter/x")
+    assert recruitment.valid_logs_url("https://forever.warcraftlogs.com/character/eu/spineshatter/x")
     assert not recruitment.valid_logs_url("http://fresh.warcraftlogs.com/character/eu/spineshatter/x")
     assert not recruitment.valid_logs_url("https://warcraftlogs.com.evil.example/x")
 

@@ -131,7 +131,7 @@ def test_import_uses_the_dedicated_login(hub_db: sessionmaker[Session], storage:
 
     assert result == {"job": job, "status": "done", "message": "Imported Best Gruul."}
     client = analyze.call_args.args[0]
-    assert client.api_url == "https://fresh.warcraftlogs.com/api/v2/user" and client.cache_enabled is False
+    assert client.api_url == "https://forever.warcraftlogs.com/api/v2/user" and client.cache_enabled is False
     page = _page(hub_db)
     assert [(r["report_id"], r["label"]) for r in page.references] == [(THEIRS, "World first")]
     assert [r["report_id"] for r in page.guild_raids] == [OURS]

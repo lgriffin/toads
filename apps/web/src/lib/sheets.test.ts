@@ -115,7 +115,7 @@ describe('gearLabel', () => {
 
 describe('reportUrl', () => {
   it('links a well-formed code', () => {
-    expect(reportUrl('hOpPy7ToAdFr0g25')).toBe('https://classic.warcraftlogs.com/reports/hOpPy7ToAdFr0g25');
+    expect(reportUrl('hOpPy7ToAdFr0g25')).toBe('https://forever.warcraftlogs.com/reports/hOpPy7ToAdFr0g25');
   });
   it('refuses anything else', () => {
     for (const bad of [null, undefined, '', 'short', 'hOpPy7ToAdFr0g25x', 'hOpPy7ToAdFr0g2/', '../../evil/path1', 'javascript:alert1']) {
