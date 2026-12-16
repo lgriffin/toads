@@ -71,8 +71,9 @@ describe('signOffLine', () => {
   it('says what a Raid-Helper sign-off will do and did', () => {
     expect(signOffLine({ ...base, action: 'add', outcome: 'planned' })).toBe('Signs up as Absence');
     expect(signOffLine({ ...base, action: 'add', outcome: 'sent' })).toBe('Signed up as Absence');
-    expect(signOffLine({ ...base, action: 'switch', current_class: 'Tank', outcome: 'planned' })).toBe('Moves from Tank to Absence');
-    expect(signOffLine({ ...base, action: 'switch', current_class: 'Tank', outcome: 'sent' })).toBe('Moved from Tank to Absence');
+    expect(signOffLine({ ...base, action: 'signed_up', current_class: 'Tank', outcome: 'unchanged' })).toBe(
+      'Answered as Tank; left as it is'
+    );
     expect(signOffLine({ ...base, action: 'already', current_class: 'Absence', outcome: 'unchanged' })).toBe('Already Absence');
     expect(signOffLine({ ...base, action: 'add', outcome: 'failed', reason: 'Raid-Helper answered 400' })).toBe(
       'Not signed off: Raid-Helper answered 400'

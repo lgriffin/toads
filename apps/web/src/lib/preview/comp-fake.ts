@@ -77,7 +77,8 @@ const entries = (rows: Row[]): PoolEntry[] =>
     .sort((a, b) => a.name.localeCompare(b.name));
 
 const POOLS: Record<string, PoolEntry[]> = { wed: entries(WEDNESDAY), thu: entries(THURSDAY), sun: entries(SUNDAY) };
-const NAMES = new Map([...IDS].map(([name, id]) => [id, name]));
+/** The sample roster's names by member id, for the other preview fakes. */
+export const NAMES = new Map([...IDS].map(([name, id]) => [id, name]));
 
 let saved: SavedComp[] = [];
 let nextId = 1;

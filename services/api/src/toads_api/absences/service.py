@@ -40,6 +40,8 @@ class AbsenceView:
     last_date: date
     note: str | None
     nights: list[date]
+    # The officer who added it on the member's behalf, by name; "" when the member added it.
+    added_by_name: str = ""
 
 
 @dataclass(frozen=True)
@@ -66,8 +68,11 @@ class AbsenceService:
         shown_names: Callable[[Iterable[int]], dict[int, str]],
         weekdays: Mapping[str, int],
         today: Callable[[], date],
+        on_team: Callable[[str], Iterable[int]] = lambda _day: (),
     ) -> None:
         self.repo = repo
+        # The members on a raid day's team (its roster), whom its officers may add an absence for.
+        self._on_team = on_team
         self._shown_names = shown_names
         # Each raid day's weekday (0 is Monday). A day without one still takes absences; it just lists no nights.
         self._weekdays = dict(weekdays)
@@ -86,7 +91,7 @@ class AbsenceService:
         return [start + timedelta(weeks=i) for i in range((last - start).days // 7 + 1)] if start <= last else []
 
     def _views(self, rows: list[AbsenceRecord]) -> list[AbsenceView]:
-        names = self._shown_names({r.member_id for r in rows})
+        names = self._shown_names({r.member_id for r in rows} | {r.added_by for r in rows if r.added_by is not None})
         today = self._today()
         return [
             AbsenceView(
@@ -98,6 +103,7 @@ class AbsenceService:
                 last_date=r.last_date,
                 note=r.note,
                 nights=self.nights(r.raid_day, max(r.first_date, today), r.last_date),
+                added_by_name="" if r.added_by is None else names.get(r.added_by, "An officer"),
             )
             for r in rows
         ]
@@ -138,7 +144,7 @@ class AbsenceService:
         editing_id = None if editing is None else editing.id
         upcoming = [r for r in self.repo.for_member(member_id, today) if r.raid_day == raid_day and r.id != editing_id]
         if any(r.first_date <= last and first <= r.last_date for r in upcoming):
-            raise AbsenceError("You already have an absence on those dates; change that one instead", status=409)
+            raise AbsenceError("There is already an absence on those dates; change that one instead", status=409)
         if len(upcoming) >= MAX_UPCOMING:
             raise AbsenceError(f"You have {MAX_UPCOMING} absences booked already", status=409)
         return note
@@ -146,6 +152,16 @@ class AbsenceService:
     def report(self, member_id: int, raid_day: str, first: date, last: date, note: str | None) -> AbsenceView:
         note = self._checked(member_id, raid_day, first, last, note)
         return self._views([self.repo.add(member_id, raid_day, first, last, note)])[0]
+
+    def report_for(
+        self, officer_id: int, member_id: int, raid_day: str, first: date, last: date, note: str | None
+    ) -> AbsenceView:
+        """An officer adds an absence on a member's behalf: the same rules as the member's own, for a member on
+        `raid_day`'s team. The member sees it on Me and can change or cancel it like their own."""
+        if member_id not in set(self._on_team(raid_day)):
+            raise AbsenceError("That member is not on this team", status=404)
+        note = self._checked(member_id, raid_day, first, last, note)
+        return self._views([self.repo.add(member_id, raid_day, first, last, note, added_by=officer_id)])[0]
 
     def change(
         self, member_id: int, raid_day: str, absence_id: int, first: date, last: date, note: str | None

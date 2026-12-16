@@ -83,7 +83,6 @@ async def test_http_client_sends_the_key_and_the_documented_bodies() -> None:
     api = _client(httpx.MockTransport(handle))
     assert (await api.event(EVENT)).id == EVENT
     await api.add_signup(EVENT, 5001, "Absence", "Absence reported on the toads hub")
-    await api.change_signup(EVENT, "9", "Absence")
     assert seen == [
         ("GET", f"/api/v4/events/{EVENT}", KEY, None),
         (
@@ -92,7 +91,6 @@ async def test_http_client_sends_the_key_and_the_documented_bodies() -> None:
             KEY,
             {"userId": "5001", "className": "Absence", "notify": False, "reason": "Absence reported on the toads hub"},
         ),
-        ("PATCH", f"/api/v4/events/{EVENT}/signups/9", KEY, {"className": "Absence"}),
     ]
 
 
@@ -188,19 +186,19 @@ async def test_events_started_or_on_no_known_server_are_refused() -> None:
 
 
 @pytest.mark.anyio
-async def test_every_sign_up_a_member_holds_is_moved_to_absence() -> None:
+async def test_a_member_who_answered_the_event_is_never_changed() -> None:
     api = FakeRaidHelper()
     api.add_event(EVENT, datetime(2026, 10, 21, 18, 30, tzinfo=UTC), 77)
     api.sign_up(EVENT, 5001, "Tank")
     api.sign_up(EVENT, 5001, "Melee")
     api.sign_up(EVENT, 5002, "Absence")
     sync, absences = _sync(api)
-    absences.report(1, "wed", date(2026, 10, 21), date(2026, 10, 21), "Away")
-    absences.report(2, "wed", date(2026, 10, 21), date(2026, 10, 21), "Away")
-    plan = await sync.plan("wed", EVENT)
-    assert [(s.action, s.current_class) for s in plan.sign_offs] == [
-        (Action.SWITCH, "Tank, Melee"),
-        (Action.ALREADY, "Absence"),
+    for member in (1, 2, 3):
+        absences.report(member, "wed", date(2026, 10, 21), date(2026, 10, 21), "Away")
+    sent = await sync.send("wed", EVENT)
+    assert [(s.member_id, s.action, s.current_class, s.outcome) for s in sent.sign_offs] == [
+        (1, Action.SIGNED_UP, "Tank, Melee", Outcome.UNCHANGED),
+        (2, Action.ALREADY, "Absence", Outcome.UNCHANGED),
+        (3, Action.ADD, "", Outcome.SENT),
     ]
-    await sync.send("wed", EVENT)
-    assert [s.class_name for s in api.events[EVENT].signups] == ["Absence"] * 3
+    assert api.calls == [("add", EVENT, "5003", "Absence")]

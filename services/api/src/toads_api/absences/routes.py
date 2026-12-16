@@ -8,6 +8,7 @@
 - GET    /api/days/{day}/absences/raid-helper            whether Raid-Helper is connected (its officers)
 - POST   /api/days/{day}/absences/raid-helper/plan       who sending would sign off on a Raid-Helper event (officers)
 - POST   /api/days/{day}/absences/raid-helper/send       sign them off on that event (its officers)
+- POST   /api/days/{day}/members/{member_id}/absences    an officer adds an absence for a member of that team
 
 The raid day comes from the path (REQ-HUB-DAY-023): a member reports only for a team they are on, and officers see
 only their own night's absences unless they are global officers.
@@ -45,6 +46,7 @@ RaidHelper = Annotated[RaidHelperSync, Depends(get_raid_helper)]
 SignedIn = Annotated[Principal, Depends(require(Permission.VIEW_GUILD_RAIDS))]
 DayReporter = Annotated[Principal, Depends(require(Permission.REPORT_ABSENCE, scoped=True))]
 DayOfficer = Annotated[Principal, Depends(require(Permission.VIEW_ABSENCES, scoped=True))]
+DayManager = Annotated[Principal, Depends(require(Permission.MANAGE_ABSENCES, scoped=True))]
 
 
 class AbsenceOut(BaseModel):
@@ -57,6 +59,8 @@ class AbsenceOut(BaseModel):
     note: str | None
     # The raid nights it covers from today on.
     nights: list[date]
+    # The officer who added it on the member's behalf; "" when the member added it.
+    added_by_name: str = ""
 
 
 class NightOut(BaseModel):
@@ -88,6 +92,7 @@ def _out(v: AbsenceView) -> AbsenceOut:
         last_date=v.last_date,
         note=v.note,
         nights=v.nights,
+        added_by_name=v.added_by_name,
     )
 
 
@@ -118,6 +123,22 @@ async def report_absence(day: str, body: AbsenceIn, principal: DayReporter, abse
     except AbsenceError as exc:
         raise _refused(exc) from None
     log.info("absence.reported", member_id=principal.member_id, day=day, nights=len(view.nights))
+    return _out(view)
+
+
+@router.post("/api/days/{day}/members/{member_id}/absences", status_code=status.HTTP_201_CREATED)
+async def report_absence_for(
+    day: str, member_id: int, body: AbsenceIn, principal: DayManager, absences: Absences
+) -> AbsenceOut:
+    # The day comes from the path, so an officer adds absences only for their own night's team.
+    last = body.last_date or body.first_date
+    try:
+        view = await anyio.to_thread.run_sync(
+            lambda: absences.report_for(principal.member_id, member_id, day, body.first_date, last, body.note)
+        )
+    except AbsenceError as exc:
+        raise _refused(exc) from None
+    log.info("absence.reported_for", officer_id=principal.member_id, member_id=member_id, day=day)
     return _out(view)
 
 
@@ -166,7 +187,7 @@ class EventIn(BaseModel):
 class SignOffOut(BaseModel):
     member_id: int
     member_name: str
-    # add: not signed up yet; switch: signed up as current_class, moved to Absence; already: Absence already.
+    # add: has not answered the event; signed_up: answered as current_class, left alone; already: Absence already.
     action: str
     current_class: str
     # planned, sent, unchanged or failed.
@@ -214,7 +235,7 @@ async def raid_helper_plan(day: str, body: EventIn, principal: DayOfficer, raid_
 
 
 @router.post("/api/days/{day}/absences/raid-helper/send")
-async def raid_helper_send(day: str, body: EventIn, principal: DayOfficer, raid_helper: RaidHelper) -> SignOffPlanOut:
+async def raid_helper_send(day: str, body: EventIn, principal: DayManager, raid_helper: RaidHelper) -> SignOffPlanOut:
     try:
         sent = await raid_helper.send(day, body.event)
     except AbsenceError as exc:

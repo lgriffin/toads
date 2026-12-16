@@ -209,13 +209,13 @@ def officer_checks(hub: Hub, people: dict[str, Any]) -> None:
     people["plan"] = r.json()
 
 
-@then(parsers.parse('the check plans to add "{added}" and move "{moved}" from "{was}"'))
-def check_plans(people: dict[str, Any], added: str, moved: str, was: str) -> None:
+@then(parsers.parse('the check plans to add "{added}" and leave "{left}" as "{was}"'))
+def check_plans(people: dict[str, Any], added: str, left: str, was: str) -> None:
     plan = people["plan"]
     assert (plan["event_id"], plan["night"]) == (EVENT, "2026-10-21")
     assert [(s["member_name"], s["action"], s["current_class"], s["outcome"]) for s in plan["sign_offs"]] == [
         (added, "add", "", "planned"),
-        (moved, "switch", was, "planned"),
+        (left, "signed_up", was, "unchanged"),
     ]
 
 
@@ -231,20 +231,18 @@ def officer_sends(hub: Hub, people: dict[str, Any]) -> None:
     people["sent"] = r.json()
 
 
-@then(parsers.parse('Raid-Helper shows Hopscotch and Ribbit as "{absent}" and Croak as "{croak}"'))
-def raid_helper_shows(hub: Hub, people: dict[str, Any], absent: str, croak: str) -> None:
+@then(parsers.parse('Raid-Helper shows Hopscotch as "{absent}", Ribbit as "{ribbit}" and Croak as "{croak}"'))
+def raid_helper_shows(hub: Hub, people: dict[str, Any], absent: str, ribbit: str, croak: str) -> None:
     users = people["users"]
-    assert [hub.raid_helper.class_of(EVENT, users[n]) for n in ("Hopscotch", "Ribbit", "Croak")] == [
-        absent,
-        absent,
-        croak,
-    ]
-    assert [s["outcome"] for s in people["sent"]["sign_offs"]] == ["sent", "sent"]
+    shown = [hub.raid_helper.class_of(EVENT, users[n]) for n in ("Hopscotch", "Ribbit", "Croak")]
+    assert shown == [absent, ribbit, croak]
+    assert [s["outcome"] for s in people["sent"]["sign_offs"]] == ["sent", "unchanged"]
 
 
 @then("every sign-off is unchanged")
 def all_unchanged(people: dict[str, Any]) -> None:
-    assert [(s["action"], s["outcome"]) for s in people["sent"]["sign_offs"]] == [("already", "unchanged")] * 2
+    sign_offs = [(s["action"], s["outcome"]) for s in people["sent"]["sign_offs"]]
+    assert sign_offs == [("already", "unchanged"), ("signed_up", "unchanged")]
 
 
 @then(parsers.parse('sending to an event on "{night}" is refused as invalid'))
@@ -296,3 +294,39 @@ def not_connected(hub: Hub) -> None:
 def refused_not_connected(hub: Hub, people: dict[str, Any]) -> None:
     assert _raid_helper(hub, people["Wednesday"], "send").status_code == 503
     assert hub.get("/api/days/wed/absences/raid-helper", people["Wednesday"]).json() == {"configured": False}
+
+
+# --- Officers adding an absence for someone (REQ-HUB-ABSENCE-009) -----------------------------------------------------
+
+
+def _member_id(hub: Hub, sid: str) -> int:
+    member: int = hub.get("/api/session", sid).json()["member_id"]
+    return member
+
+
+def _add_for(hub: Hub, sid: str, member: int, night: str, note: str = "Away", day: str = "wed") -> Any:
+    body = {"first_date": night, "note": note}
+    return hub.post(f"/api/days/{day}/members/{member}/absences", sid, body)
+
+
+@when(parsers.parse('the Wednesday officer adds an absence for the raider on "{night}" saying "{note}"'))
+def officer_adds_for(hub: Hub, people: dict[str, Any], night: str, note: str) -> None:
+    r = _add_for(hub, people["Wednesday"], _member_id(hub, people["raider"]), night, note)
+    assert r.status_code == 201, r.text
+    people["absence"] = r.json()["id"]
+
+
+@then("the absence is shown as added by the Wednesday officer")
+def added_by_officer(hub: Hub, people: dict[str, Any]) -> None:
+    officer = hub.get("/api/session", people["Wednesday"]).json()["display_name"]
+    assert officer
+    assert [a["added_by_name"] for a in hub.get("/api/me/absences", people["raider"]).json()] == [officer]
+
+
+@then("the raider, the Sunday officer and a member off the team cannot add one for the raider")
+def others_cannot_add(hub: Hub, people: dict[str, Any]) -> None:
+    raider = _member_id(hub, people["raider"])
+    assert _add_for(hub, people["raider"], raider, "2026-10-28").status_code == 403
+    assert _add_for(hub, people["Sunday"], raider, "2026-10-28").status_code == 403
+    assert _add_for(hub, people["Sunday"], raider, "2026-10-25", day="sun").status_code == 404
+    assert _add_for(hub, people["Wednesday"], _member_id(hub, people["Sunday"]), "2026-10-28").status_code == 404

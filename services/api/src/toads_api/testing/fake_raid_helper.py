@@ -42,12 +42,3 @@ class FakeRaidHelper:
             raise RaidHelperError("Raid-Helper answered 400: Absence is disabled", status=400)
         self.calls.append(("add", event_id, str(user_id), class_name))
         self.sign_up(event_id, user_id, class_name)
-
-    async def change_signup(self, event_id: str, signup_id: str, class_name: str) -> None:
-        event = self._get(event_id)
-        signup = next(s for s in event.signups if s.id == signup_id)
-        if signup.user_id in self.refuse:
-            raise RaidHelperError("Raid-Helper answered 400: Absence is disabled", status=400)
-        self.calls.append(("change", event_id, signup_id, class_name))
-        changed = [replace(s, class_name=class_name) if s.id == signup_id else s for s in event.signups]
-        self.events[event_id] = replace(event, signups=changed)

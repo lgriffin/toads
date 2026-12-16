@@ -1,8 +1,9 @@
 """Signing off a raid night's absences on its Raid-Helper event (docs/absences.md "Raid-Helper").
 
 Raid-Helper has no import for sign-ups, so the hub writes them through Raid-Helper's API instead: each member with an
-absence covering the event's date gets an Absence sign-up, and anyone already signed up as something else is moved to
-Absence. An officer checks the plan first and then sends it; sending twice changes nothing the second time.
+absence covering the event's date who has not answered the event yet gets an Absence sign-up. Anyone who has answered
+it, in any class, keeps their own answer: the hub never changes a sign-up (Leigh, 2026-12-16). An officer checks the
+plan first and then sends it; sending twice changes nothing the second time.
 
 No RBAC or web framework here: the routes decide which raid day the caller may send for.
 """
@@ -17,7 +18,7 @@ from enum import StrEnum
 import anyio
 
 from toads_api.absences.service import AbsenceError, AbsenceService, AbsenceView
-from toads_api.raid_helper_api import ABSENCE, EventSignup, RaidHelperAPI, RaidHelperError, RaidHelperEvent
+from toads_api.raid_helper_api import ABSENCE, RaidHelperAPI, RaidHelperError, RaidHelperEvent
 
 # What Raid-Helper's log shows beside the sign-up. Never the member's own note: that is for the night's officers.
 REASON = "Absence reported on the toads hub"
@@ -29,8 +30,8 @@ _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 class Action(StrEnum):
     # Not signed up: add an Absence sign-up.
     ADD = "add"
-    # Signed up as something else: move that sign-up to Absence.
-    SWITCH = "switch"
+    # Answered the event in another class: their own answer stands, so it is left alone.
+    SIGNED_UP = "signed_up"
     # Already Absence: nothing to do.
     ALREADY = "already"
 
@@ -137,14 +138,14 @@ class RaidHelperSync:
             if user is None:
                 continue
             mine = [s for s in event.signups if s.user_id == user]
-            others = _not_absence(mine)
+            others = [s for s in mine if s.class_name.casefold() != ABSENCE.casefold()]
             if not mine:
                 action, current = Action.ADD, ""
             elif not others:
                 action, current = Action.ALREADY, mine[0].class_name
             else:
-                action, current = Action.SWITCH, ", ".join(dict.fromkeys(s.class_name for s in others))
-            outcome = Outcome.UNCHANGED if action is Action.ALREADY else Outcome.PLANNED
+                action, current = Action.SIGNED_UP, ", ".join(dict.fromkeys(s.class_name for s in others))
+            outcome = Outcome.PLANNED if action is Action.ADD else Outcome.UNCHANGED
             out.append(SignOff(member_id, a.member_name, action, current, outcome))
         return sorted(out, key=lambda s: (s.member_name.casefold(), s.member_id))
 
@@ -167,25 +168,16 @@ class RaidHelperSync:
         ids = await anyio.to_thread.run_sync(self._discord_ids, [s.member_id for s in planned])
         done = []
         for s in planned:
-            if s.action is Action.ALREADY:
+            if s.action is not Action.ADD:
                 done.append(s)
                 continue
             try:
-                if s.action is Action.ADD:
-                    await api.add_signup(event_id, ids[s.member_id], ABSENCE, REASON)
-                else:
-                    # Every sign-up they hold that is not Absence yet, so none is left behind in its old class.
-                    for signup in _not_absence([x for x in event.signups if x.user_id == ids[s.member_id]]):
-                        await api.change_signup(event_id, signup.id, ABSENCE)
+                await api.add_signup(event_id, ids[s.member_id], ABSENCE, REASON)
             except RaidHelperError as exc:
                 done.append(_with(s, Outcome.FAILED, exc.message))
             else:
                 done.append(_with(s, Outcome.SENT))
         return SignOffPlan(event.id or event_id, event.title, night, done)
-
-
-def _not_absence(signups: list[EventSignup]) -> list[EventSignup]:
-    return [s for s in signups if s.class_name.casefold() != ABSENCE.casefold()]
 
 
 def _with(s: SignOff, outcome: Outcome, reason: str = "") -> SignOff:

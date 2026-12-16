@@ -14,6 +14,7 @@ import {
   type TeamAbsences
 } from '$lib/absences';
 import type { PreviewRole } from './gate';
+import { NAMES as ROSTER_NAMES } from './comp-fake';
 import { NIGHT_IDS, NIGHT_NAMES } from '$lib/nights';
 
 export const PREVIEW_DAY_NAMES: Record<string, string> = { ...NIGHT_NAMES };
@@ -72,7 +73,7 @@ function check(day: string, body: AbsenceIn, editing?: Absence): Pick<Absence, '
   const note = body.note?.trim() ?? '';
   if (!note) throw new ApiError(422, 'Add a note so the officers know why');
   const clash = (r: Absence) => r.member_id === ME && r.raid_day === day && r.id !== editing?.id && r.first_date <= last_date && first_date <= r.last_date;
-  if (rows.some(clash)) throw new ApiError(409, 'You already have an absence on those dates; change that one instead');
+  if (rows.some(clash)) throw new ApiError(409, 'There is already an absence on those dates; change that one instead');
   return { first_date, last_date, note, nights };
 }
 
@@ -89,9 +90,9 @@ function raidHelperPlan(day: string, event: string, sending: boolean): SignOffPl
     .map((a): SignOff => {
       const key = `${id}:${a.member_id}`;
       const current = signedOff.has(key) ? 'Absence' : (RAID_HELPER_SIGNUPS[a.member_name] ?? '');
-      const action = current === 'Absence' ? 'already' : current ? 'switch' : 'add';
-      if (sending) signedOff.add(key);
-      const outcome = action === 'already' ? 'unchanged' : sending ? 'sent' : 'planned';
+      const action = current === 'Absence' ? 'already' : current ? 'signed_up' : 'add';
+      if (sending && action === 'add') signedOff.add(key);
+      const outcome = action !== 'add' ? 'unchanged' : sending ? 'sent' : 'planned';
       return { member_id: a.member_id, member_name: a.member_name, action, current_class: current, outcome, reason: '' };
     })
     .sort((x, y) => x.member_name.localeCompare(y.member_name));
@@ -128,6 +129,28 @@ export const previewAbsences: AbsencesBackend = {
       absent: absences.filter((a) => a.first_date <= date && date <= a.last_date)
     }));
     return { raid_day: day, nights, absences };
+  },
+  async reportFor(day: string, memberId: number, body: AbsenceIn) {
+    const first_date = body.first_date;
+    const last_date = body.last_date || first_date;
+    const note = body.note?.trim() ?? '';
+    if (!note) throw new ApiError(422, 'Add a note so the officers know why');
+    const nights = nightsOf(day, first_date, last_date);
+    if (!nights.length) throw new ApiError(422, 'Those dates hold no raid night for this team');
+    const known = rows.find((r) => r.member_id === memberId);
+    const row: Absence = {
+      id: Math.max(0, ...rows.map((r) => r.id)) + 1,
+      member_id: memberId,
+      member_name: ROSTER_NAMES.get(memberId) ?? known?.member_name ?? 'A raider',
+      raid_day: day,
+      first_date,
+      last_date,
+      note,
+      nights,
+      added_by_name: 'Hopscotch'
+    };
+    rows = [...rows, row];
+    return row;
   },
   async raidHelperConnected() {
     return true;

@@ -270,6 +270,7 @@ class Services:
             self.account.shown_names,
             weekdays,
             today=lambda: datetime.fromtimestamp(self.clock(), zone).date(),
+            on_team=lambda day: [e.member_id for e in self.comps.pool(day)],
         )
         raid_helper_key = self.settings.raid_helper_api_key
         if self.raid_helper_api is None and raid_helper_key.get_secret_value():

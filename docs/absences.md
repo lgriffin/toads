@@ -23,15 +23,17 @@ The web app only chooses what to render; the API checks every call (REQ-HUB-ABSE
 | --- | --- | --- |
 | `GET /api/me/absences` | `view_guild_raids` | the caller's absences that have not ended, soonest first |
 | `POST /api/days/{day}/absences` | `report_absence` on `{day}` | report one: `first_date`, optional `last_date`, and `note` |
+| `POST /api/days/{day}/members/{member_id}/absences` | `manage_absences` on `{day}` | an officer adds one for a member on that team's roster, with the same body and rules; it records who added it |
 | `PUT /api/days/{day}/absences/{id}` | `report_absence` on `{day}` | change the dates or note of one of the caller's own on that team; anyone else's, or one already over, answers 404 |
 | `DELETE /api/me/absences/{id}` | `report_absence` | cancel one of the caller's own; anyone else's answers 404 |
 | `GET /api/days/{day}/absences` | `view_absences` on `{day}` | the next 8 nights with who is away, and every upcoming absence |
 | `GET /api/days/{day}/absences/raid-helper` | `view_absences` on `{day}` | `{"configured": bool}`: whether the hub holds Raid-Helper's API key |
 | `POST /api/days/{day}/absences/raid-helper/plan` | `view_absences` on `{day}` | `{"event": link or id}`: who sending would sign off, changing nothing |
-| `POST /api/days/{day}/absences/raid-helper/send` | `view_absences` on `{day}` | sign them off on the event; each sign-off says `sent`, `unchanged` or `failed` with Raid-Helper's reason |
+| `POST /api/days/{day}/absences/raid-helper/send` | `manage_absences` on `{day}` | sign them off on the event; each sign-off says `sent`, `unchanged` or `failed` with Raid-Helper's reason |
 
 `report_absence` is held by trials and up on their own raid day, so a member reports only for a team they are on.
-`view_absences` is an officer permission, scoped to the raid day in the path like every officer power.
+`view_absences` and `manage_absences` are officer permissions, scoped to the raid day in the path like every officer
+power.
 `/api/session` also returns `day_names`, every configured raid day's name, for the Raid page's switcher.
 
 ## Rules
@@ -46,6 +48,14 @@ The web app only chooses what to render; the API checks every call (REQ-HUB-ABSE
 - Absences live in hub-db's `member_absences` table (migration 0016). They are a member's own word, so they are not on
   the audit log, and ended ones are kept but no longer listed.
 
+## Adding an absence for someone
+
+A night's officers can add an absence for any member on that night's roster (the members holding its Discord role,
+signed in to the hub or not), from **Add an absence for a raider** in the night's officer section: pick the raider,
+the dates and a note. The same rules apply as for a member's own, and the member sees it on Me with "Added by" and the
+officer's name, and can change or cancel it like their own. The officers' lists show who added it too. The column is
+`member_absences.added_by` (migration 0049).
+
 ## Raid-Helper
 
 Raid-Helper (raid-helper.dev, the sign-up bot) has no import for sign-ups, so the hub signs absences off through
@@ -54,16 +64,18 @@ Raid-Helper's API instead (REQ-HUB-ABSENCE-007, -008). In each night's officer s
 Discord link to its post, or the bare id):
 
 1. **Check** reads the event and lists everyone on the team with an absence covering its date: *Signs up as Absence*
-   for someone not signed up, *Moves from Tank to Absence* for someone signed up as another class, *Already Absence*
-   for someone already there. Nothing changes on Raid-Helper.
+   for someone who has not answered the event, *Answered as Tank; left as it is* for someone who signed up in another
+   class, *Already Absence* for someone already there. Nothing changes on Raid-Helper.
 2. **Sign off N raiders** sends it. Each line then says what happened; one Raid-Helper refusal (for example an event
    whose template has Absence turned off) is reported without stopping the rest. Sending again changes nothing.
 
-The event must be on this Discord server, not yet past, and on one of the team's raid nights (its start in the raid
+The hub only ever adds a sign-up for someone who has not answered the event. It never changes or removes a sign-up:
+if a member with an absence signs up anyway, their own answer stands (Leigh, 2026-12-16).
+
+The event must be on this Discord server (an event that does not say which server is refused), not yet started and on one of the team's raid nights (its start in the raid
 days' timezone falls on the team's weekday); anything else is refused with the reason. The sign-up goes in with the
 member's Discord id, `notify: false`, and the reason "Absence reported on the toads hub"; the member's own note never
-leaves the hub. Members who are not signed up for the event and have no absence are left alone, as is everyone
-else's sign-up.
+leaves the hub.
 
 Setup: a Discord server admin runs `/apikey` with Raid-Helper and puts the key in `TOADS_RAID_HELPER_API_KEY` on the API
 (`services/api/.env`, restart the API). The key only works on this server's events, and `/apikey` again replaces it.

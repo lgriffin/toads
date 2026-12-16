@@ -49,6 +49,8 @@ class Permission(enum.StrEnum):
     # them gathered in one place.
     REPORT_ABSENCE = "report_absence"
     VIEW_ABSENCES = "view_absences"
+    # A raid day's officers add an absence on a member's behalf and sign the night's absences off on Raid-Helper.
+    MANAGE_ABSENCES = "manage_absences"
     # The officers' task board for a raid day (docs/officer-board.md): that day's officers and the global tier.
     MANAGE_OFFICER_BOARD = "manage_officer_board"
     # Each raid day's loot list (docs/loot.md): big-ticket items and who is first, second, third in line for them.

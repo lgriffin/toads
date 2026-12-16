@@ -65,7 +65,7 @@ Feature: HUB ABSENCE
     And the Wednesday officer sees "Hopscotch" away on "2026-10-28" and "2026-10-28" saying "Moved shift"
 
   @ears_event_driven @raid_leader @phase_2_7
-  Scenario: REQ-HUB-ABSENCE-007 When a raid night's officer sends its absences to that night's Raid-Helper event, the hub shall give each member with an absence that night an Absence sign-up, move any of them signed up as another class to Absence, and leave everyone else's sign-up alone; checking first and sending again shall change nothing
+  Scenario: REQ-HUB-ABSENCE-007 When a raid night's officer sends its absences to that night's Raid-Helper event, the hub shall give each member with an absence that night who has not answered the event an Absence sign-up, and change no sign-up anyone made, including an absent member's own; checking first and sending again shall change nothing
     Given today is "2026-10-19"
     And a Wednesday raider "Hopscotch"
     And a Wednesday officer
@@ -74,10 +74,10 @@ Feature: HUB ABSENCE
     And a Wednesday raider "Croak" with no absence
     And a Raid-Helper event on "2026-10-21" where Ribbit is signed up as "Tank" and Croak as "Melee"
     When the Wednesday officer checks the event
-    Then the check plans to add "Hopscotch" and move "Ribbit" from "Tank"
+    Then the check plans to add "Hopscotch" and leave "Ribbit" as "Tank"
     And Raid-Helper has not been changed
     When the Wednesday officer sends the absences to the event
-    Then Raid-Helper shows Hopscotch and Ribbit as "Absence" and Croak as "Melee"
+    Then Raid-Helper shows Hopscotch as "Absence", Ribbit as "Tank" and Croak as "Melee"
     When the Wednesday officer sends the absences to the event
     Then every sign-off is unchanged
 
@@ -98,3 +98,17 @@ Feature: HUB ABSENCE
     Then sending reports Hopscotch's sign-off as failed with Raid-Helper's reason
     When Raid-Helper is not connected
     Then sending is refused as not connected
+
+  @ears_event_driven @raid_leader @phase_2_7
+  Scenario: REQ-HUB-ABSENCE-009 When a raid night's officer adds an absence for a member of that night's team, the hub shall keep it as that member's own, named as added by that officer, for the member to change or cancel; a raider, another night's officer, or a member not on the team shall be refused
+    Given today is "2026-10-19"
+    And a Wednesday raider "Hopscotch"
+    And a Wednesday officer
+    And a Sunday officer
+    When the Wednesday officer adds an absence for the raider on "2026-10-21" saying "Told me in Discord"
+    Then the raider's absences cover the nights "2026-10-21"
+    And the absence is shown as added by the Wednesday officer
+    And the Wednesday officer sees "Hopscotch" away on "2026-10-21" and "2026-10-21" saying "Told me in Discord"
+    And the raider, the Sunday officer and a member off the team cannot add one for the raider
+    When the raider cancels it
+    Then the raider has no absences

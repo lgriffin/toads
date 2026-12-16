@@ -1,6 +1,6 @@
 """The few Raid-Helper endpoints the hub calls (https://raid-helper.dev/documentation/api, API v4): read one event with
-its sign-ups, add a sign-up to it and move a sign-up to another class. Officers use them to sign off the members who
-reported an absence for that night (docs/absences.md "Raid-Helper").
+its sign-ups, and add a sign-up to it. The hub never changes or removes a sign-up someone made. Officers use them to
+sign off the members who reported an absence for that night and have not answered it (docs/absences.md "Raid-Helper").
 
 `RaidHelperAPI` is a protocol so tests swap in `toads_api.testing.fake_raid_helper`; nothing here reads the
 environment. Every write carries the server's API key (`/apikey` in Discord), which only works on that server's events.
@@ -54,7 +54,6 @@ class RaidHelperEvent:
 class RaidHelperAPI(Protocol):
     async def event(self, event_id: str) -> RaidHelperEvent: ...
     async def add_signup(self, event_id: str, user_id: int, class_name: str, reason: str) -> None: ...
-    async def change_signup(self, event_id: str, signup_id: str, class_name: str) -> None: ...
 
 
 def _int(value: object) -> int | None:
@@ -138,6 +137,3 @@ class HttpRaidHelper:
     async def add_signup(self, event_id: str, user_id: int, class_name: str, reason: str) -> None:
         body = {"userId": str(user_id), "className": class_name, "notify": False, "reason": reason}
         await self._send("POST", f"/events/{event_id}/signups", body)
-
-    async def change_signup(self, event_id: str, signup_id: str, class_name: str) -> None:
-        await self._send("PATCH", f"/events/{event_id}/signups/{signup_id}", {"className": class_name})

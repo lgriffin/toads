@@ -21,6 +21,7 @@ def _record(row: MemberAbsence) -> AbsenceRecord:
         last_date=row.last_date,
         note=row.note,
         created_at=row.created_at,
+        added_by=row.added_by,
     )
 
 
@@ -48,9 +49,13 @@ class SqlAbsenceRepository:
             row = db.get(MemberAbsence, absence_id)
             return None if row is None else _record(row)
 
-    def add(self, member_id: int, raid_day: str, first: date, last: date, note: str | None) -> AbsenceRecord:
+    def add(
+        self, member_id: int, raid_day: str, first: date, last: date, note: str | None, added_by: int | None = None
+    ) -> AbsenceRecord:
         with self._db.begin() as db:
-            row = MemberAbsence(member_id=member_id, raid_day=raid_day, first_date=first, last_date=last, note=note)
+            row = MemberAbsence(
+                member_id=member_id, raid_day=raid_day, first_date=first, last_date=last, note=note, added_by=added_by
+            )
             db.add(row)
             db.flush()
             return _record(row)

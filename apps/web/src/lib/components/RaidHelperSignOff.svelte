@@ -59,8 +59,8 @@
     </p>
   {:else}
     <p class="muted">
-      Paste the link to a {name} Raid-Helper event. Everyone with an absence that night is signed up as Absence, and
-      anyone already signed up is moved to Absence. Their notes stay on the hub.
+      Paste the link to a {name} Raid-Helper event. Everyone with an absence that night who has not answered the event
+      yet is signed up as Absence. Anyone who has answered keeps their own answer. Notes stay on the hub.
     </p>
     <form class="pick" onsubmit={(e) => run('plan', e)}>
       <div class="field grow">
@@ -89,7 +89,7 @@
         {:else}
           <ul>
             {#each plan.sign_offs as s (s.member_id)}
-              <li class:failed={s.outcome === 'failed'} class:done={s.outcome === 'sent' || s.outcome === 'unchanged'}>
+              <li class:failed={s.outcome === 'failed'} class:done={s.outcome === 'sent' || s.action === 'already'}>
                 <strong>{s.member_name || 'A member'}</strong>
                 <span>{signOffLine(s)}</span>
               </li>
