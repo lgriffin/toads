@@ -18,7 +18,6 @@
   import MemberToads from '$lib/components/MemberToads.svelte';
   import SpecsCard from '$lib/components/SpecsCard.svelte';
   import ProfessionsCard from '$lib/components/ProfessionsCard.svelte';
-  import CraftsCard from '$lib/components/CraftsCard.svelte';
   import { hubCrafts } from '$lib/crafts';
   import { previewCrafts } from '$lib/preview/crafts-fake';
   import { previewMyProfessions } from '$lib/preview/professions-fake';
@@ -158,8 +157,7 @@
 
   <div class="part" id="specs">
     <SpecsCard />
-    <ProfessionsCard preview={__PREVIEW__ ? previewMyProfessions : null} />
-    <CraftsCard backend={__PREVIEW__ ? previewCrafts : hubCrafts()} />
+    <ProfessionsCard preview={__PREVIEW__ ? previewMyProfessions : null} crafts={__PREVIEW__ ? previewCrafts : hubCrafts()} />
     <p class="links">
       <a href="{base}/setup">Add your characters by name, your main and specs</a> · <a href="{base}/me/claim">Claim your characters</a> · <a href="{base}/me/settings">Your name and Warcraft Logs key</a>
     </p>

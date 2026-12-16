@@ -38,7 +38,7 @@ The permission is `MANAGE_CRAFTERS`, held by officers for their own nights and b
 and un-naming are on the audit log (`crafter.name`, `crafter.unname`), and a naming that ends because the member dropped the profession as
 `crafter.unlisted`.
 
-## Find a crafter
+## Crafter Corner
 
 Members also list the items they can craft, and every member searches them: see [docs/crafters.md](crafters.md). A
 crafter who is one of the guild's crafters for the profession is shown first there.

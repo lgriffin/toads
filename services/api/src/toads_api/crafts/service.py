@@ -1,4 +1,4 @@
-"""Rules for find a crafter (docs/crafters.md): each member lists the items they can craft, picked from the item
+"""Rules for Crafter Corner (docs/crafters.md): each member lists the items they can craft, picked from the item
 catalogue, and any member searches those lists by item name or profession to find someone to craft for them. No RBAC,
 web framework or storage imports: the routes decide who may call, and the repositories decide where things live."""
 

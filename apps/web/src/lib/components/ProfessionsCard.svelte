@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import CraftsCard from '$lib/components/CraftsCard.svelte';
+  import type { CraftsBackend } from '$lib/crafts';
   import {
     MAX_SKILL,
     PROFESSIONS,
@@ -13,7 +15,8 @@
 
   // The professions a member has. Officers see them for their raid night and name some members the guild's crafters
   // for a profession, the people the guild sends its top end recipes to; a member named so sees it here.
-  let { preview = null }: { preview?: MyProfessions | null } = $props();
+  // `crafts` adds the high end crafts list (Crafter Corner, docs/crafters.md) under the professions; Me passes it.
+  let { preview = null, crafts = null }: { preview?: MyProfessions | null; crafts?: CraftsBackend | null } = $props();
 
   let loaded = $state(__PREVIEW__);
   let saved = $state<MyProfessions>({ professions: [], crafter_for: [] });
@@ -187,6 +190,7 @@
     </form>
     {#if message}<p class={failed ? 'err' : 'ok'} role="status">{message}</p>{/if}
   {/if}
+  {#if crafts}<CraftsCard backend={crafts} />{/if}
 </section>
 
 <style>

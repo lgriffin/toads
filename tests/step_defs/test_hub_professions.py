@@ -202,7 +202,7 @@ def social_finds_nobody(hub: Hub, people: dict[str, Any], query: str) -> None:
     assert hub.client.get("/api/crafters", params={"q": query}, headers=hub.as_(people["social"])).json() == []
 
 
-@then("a visitor is refused find a crafter")
+@then("a visitor is refused Crafter Corner")
 def visitor_refused(hub: Hub) -> None:
     assert hub.get("/api/crafters", None).status_code == 401
 

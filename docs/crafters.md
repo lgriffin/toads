@@ -1,7 +1,8 @@
-# Find a crafter
+# Crafter Corner
 
-Members list the high value items they can craft on **Me** under "What you can craft", and every signed-in member
-searches those lists on **Hub › Find a Crafter** (`/crafters`) to find someone to make an item for them.
+Members list the high end items they can craft on **Me**, inside "Your professions" (Your high end crafts), and every
+signed-in member searches those lists on **Hub › Crafter Corner** (`/crafters`) to find someone to make an item for
+them.
 Requirements: REQ-HUB-PROF-008 to 010 in `tests/features/hub_prof.feature`.
 
 ## Listing what you can craft

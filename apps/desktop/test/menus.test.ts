@@ -39,7 +39,7 @@ describe('menusFor', () => {
   it("gives a raider the site's whole member top bar now the launch hold is lifted", () => {
     const m = menusFor(session());
     expect(m.tier).toBe('raider');
-    expect(labels(m, 'Hub')?.[0]).toEqual(['Hub Home', 'Raid', 'Logs', 'Highlights', 'Bank', 'Find a Crafter']);
+    expect(labels(m, 'Hub')?.[0]).toEqual(['Hub Home', 'Raid', 'Logs', 'Highlights', 'Bank', 'Crafter Corner']);
     expect(labels(m, 'Me')?.[1]).toEqual(ACCOUNT_MENU.map((i) => i.label));
     expect(labels(m, 'Officers')).toBeNull();
   });
