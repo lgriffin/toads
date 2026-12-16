@@ -9,7 +9,7 @@ re-implemented in the hub: the worker builds the pages from wcl-store and the AP
 Me is in four parts, in the order a raider reaches for them, with a jump list under the heading (REQ-HUB-ME-008): **Your
 raids** (below), **Absences** (the raid nights they will miss, with a note for that night's officers), **Characters,
 specs, professions and crafts** (the primary and secondary specs officers build comps from, the professions they craft
-with, the items they can craft for Find a Crafter ([docs/crafters.md](crafters.md)), and links to claim characters and
+with, the items they can craft for Crafter Corner ([docs/crafters.md](crafters.md)), and links to claim characters and
 to settings) and **Badges and toads**. The static preview renders this same page from sample data, as it does the Officer console, so the
 preview never shows a tool the live site lacks.
 

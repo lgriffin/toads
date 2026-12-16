@@ -1,4 +1,4 @@
-"""Find a crafter (docs/crafters.md). Any signed-in member lists what they can craft and searches everyone's lists.
+"""Crafter Corner (docs/crafters.md). Any signed-in member lists what they can craft and searches everyone's lists.
 
 - GET    /api/me/crafts                 the items the caller says they can craft
 - PUT    /api/me/crafts/{item_id}       list an item (or change its profession and note)

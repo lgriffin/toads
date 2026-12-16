@@ -164,7 +164,7 @@ source_modules = ["toads_api.community.service"]
 forbidden_modules = ["toads_api.rbac", "fastapi", "starlette", "hub_db", "sqlalchemy"]
 
 [[tool.importlinter.contracts]]
-name = "Find a crafter routes reach storage only through the service"
+name = "Crafter Corner routes reach storage only through the service"
 type = "forbidden"
 source_modules = ["toads_api.crafts.routes"]
 forbidden_modules = ["hub_db", "sqlalchemy", "toads_api.crafts.sql"]
@@ -172,7 +172,7 @@ forbidden_modules = ["hub_db", "sqlalchemy", "toads_api.crafts.sql"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "Find a crafter rules hold no RBAC, web framework or storage code"
+name = "Crafter Corner rules hold no RBAC, web framework or storage code"
 type = "forbidden"
 source_modules = ["toads_api.crafts.service", "toads_api.crafts.repository"]
 forbidden_modules = ["toads_api.rbac", "fastapi", "starlette", "hub_db", "sqlalchemy"]

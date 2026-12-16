@@ -100,7 +100,7 @@ class Services:
     role_badges: RoleBadgeService = field(init=False)
     comps: CompService = field(init=False)
     professions: ProfessionService = field(init=False)
-    # Find a crafter: the items members say they can craft (docs/crafters.md).
+    # Crafter Corner: the items members say they can craft (docs/crafters.md).
     crafts: CraftService = field(init=False)
     officer_board: OfficerBoardService = field(init=False)
     # Each night's loot list: big-ticket items and who is in line for them (docs/loot.md).

@@ -1,5 +1,5 @@
 /**
- * Find a crafter (docs/crafters.md): each member lists on Me the items they can craft, picked from the hub's item
+ * Crafter Corner (docs/crafters.md): each member lists on Me the items they can craft, picked from the hub's item
  * catalogue, and any signed-in member searches everyone's lists to find someone to make an item for them.
  */
 import { ApiError, call, type Fetch } from './api';
@@ -48,7 +48,7 @@ export interface ItemCrafters {
   crafters: CraftCrafter[];
 }
 
-/** What the Me card and the Find a Crafter page talk to: the hub, or the preview's in-browser fake. */
+/** What the Me card and the Crafter Corner page talk to: the hub, or the preview's in-browser fake. */
 export interface CraftsBackend {
   mine(): Promise<MyCraft[]>;
   search(query: string): Promise<CatalogueItem[]>;

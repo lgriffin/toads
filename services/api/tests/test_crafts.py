@@ -1,4 +1,4 @@
-"""Find a crafter (docs/crafters.md): the rules in CraftService and the routes."""
+"""Crafter Corner (docs/crafters.md): the rules in CraftService and the routes."""
 
 from __future__ import annotations
 

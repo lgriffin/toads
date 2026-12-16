@@ -84,7 +84,7 @@ test('a signed-in officer has Hub, Me and one Officers menu in the top bar', asy
   const hub = await openHubMenu(page);
   await expect(main.getByRole('button', { name: 'Hub' })).toHaveAttribute('aria-expanded', 'true');
   await expect(hub.getByRole('link')).toHaveText([
-    /^Hub Home/, /^Raid/, /^Logs/, /^Highlights/, /^Bank/, /^Find a Crafter/, 'Home', 'How We Raid', 'Hub Features', 'Story', 'Recruit'
+    /^Hub Home/, /^Raid/, /^Logs/, /^Highlights/, /^Bank/, /^Crafter Corner/, 'Home', 'How We Raid', 'Hub Features', 'Story', 'Recruit'
   ]);
   await page.keyboard.press('Escape');
   await expect(hub).toBeHidden();

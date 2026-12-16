@@ -1,4 +1,4 @@
-"""Find a crafter: the items each member says they can craft, which every member can search
+"""Crafter Corner: the items each member says they can craft, which every member can search
 
 Revision ID: 0048
 Revises: 0047

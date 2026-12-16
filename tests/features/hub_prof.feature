@@ -1,5 +1,5 @@
 # Professions (docs/professions.md): the professions each member picks on Me, and the members officers name as the
-# guild's crafters, the people the guild sends its top end recipes to. Find a crafter (docs/crafters.md): each member
+# guild's crafters, the people the guild sends its top end recipes to. Crafter Corner (docs/crafters.md): each member
 # lists the items they can craft, and every member searches those lists.
 Feature: HUB PROF
 
@@ -71,7 +71,7 @@ Feature: HUB PROF
     Then the raider's crafts read back as "Flask of the Titans" with "alchemy" and "Bring the mats"
 
   @ears_ubiquitous @member @phase_2_7
-  Scenario: REQ-HUB-PROF-009 Find a crafter shall show any signed-in member, on a raid night or not, the members who list an item whose name matches their search
+  Scenario: REQ-HUB-PROF-009 Crafter Corner shall show any signed-in member, on a raid night or not, the members who list an item whose name matches their search
     Given a Wednesday raider
     And a member on no raid night
     When the raider picks "engineering" at 300 as "goblin" and "herbalism"
@@ -79,7 +79,7 @@ Feature: HUB PROF
     And the raider lists "Flask of the Titans" as an "alchemy" craft for "Bring the mats"
     Then the member on no raid night finds the raider crafting "Flask of the Titans" when searching "titans"
     And the member on no raid night finds nobody crafting "lionheart"
-    And a visitor is refused find a crafter
+    And a visitor is refused Crafter Corner
 
   @ears_unwanted_behavior @member @phase_2_7
   Scenario: REQ-HUB-PROF-010 If a member lists an item that is not in the item catalogue, or puts it down to a gathering skill, then the hub shall refuse it

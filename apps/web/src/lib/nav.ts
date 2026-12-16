@@ -54,7 +54,7 @@ export const HUB_MENU: readonly NavItem[] = [
   { href: '/logs', label: 'Logs', hint: 'Every raid we logged, fight by fight' },
   { href: '/highlights', label: 'Highlights', hint: 'Photos, live streams and clips from raid night' },
   { href: '/bank', label: 'Bank', hint: 'Ask the guild bank for flasks and mats' },
-  { href: '/crafters', label: 'Find a Crafter', hint: 'Who in the guild can make the item you need' }
+  { href: '/crafters', label: 'Crafter Corner', hint: 'Who in the guild can make the item you need' }
 ];
 
 /** The officers' shared tools, under the Officers menu. Each page still shows an officer only their own nights. */

@@ -1,6 +1,6 @@
 /**
- * The preview's find a crafter: a handful of catalogue items and what sample members can craft, kept in the browser
- * only, so Me's crafts card and the Find a Crafter page work on GitHub Pages with no hub behind it. Changes last until
+ * The preview's Crafter Corner: a handful of catalogue items and what sample members can craft, kept in the browser
+ * only, so Me's crafts card and the Crafter Corner page work on GitHub Pages with no hub behind it. Changes last until
  * the page reloads.
  */
 import { ApiError } from '$lib/api';
@@ -107,5 +107,5 @@ export function previewCraftsBackend(): CraftsBackend {
   };
 }
 
-/** The one the preview's pages share, so a change on Me shows on Find a Crafter until the page reloads. */
+/** The one the preview's pages share, so a change on Me shows on Crafter Corner until the page reloads. */
 export const previewCrafts = previewCraftsBackend();

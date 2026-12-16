@@ -26,7 +26,7 @@ test('a raider signs in, sees their own side but not the officer console', async
   const main = page.getByRole('navigation', { name: 'Main' });
   await expect(main.getByRole('button', { name: 'Officers' })).toHaveCount(0);
   const hub = await openHubMenu(page);
-  await expect(hub.getByRole('list').first().getByRole('link')).toHaveText([/^Hub Home/, /^Raid/, /^Logs/, /^Highlights/, /^Bank/, /^Find a Crafter/]);
+  await expect(hub.getByRole('list').first().getByRole('link')).toHaveText([/^Hub Home/, /^Raid/, /^Logs/, /^Highlights/, /^Bank/, /^Crafter Corner/]);
   await expect(page.locator('[data-widget="officer_desk"]')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'toads badges' })).toHaveCount(0);
 

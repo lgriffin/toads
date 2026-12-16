@@ -12,8 +12,8 @@
   } from '$lib/crafts';
   import { itemFacts, qualityName, wowheadItem, type CatalogueItem } from '$lib/loot';
 
-  // The items a member says they can craft (docs/crafters.md). They find each one in the item catalogue, and can say
-  // which profession makes it and add a note; every member then finds them on Find a Crafter.
+  // The high end items a member says they can craft (docs/crafters.md), under Your professions on Me. They find each one in the item catalogue, and can say
+  // which profession makes it and add a note; every member then finds them on Crafter Corner.
   let { backend }: { backend: CraftsBackend } = $props();
 
   let crafts = $state<MyCraft[]>([]);
@@ -126,11 +126,11 @@
     });
 </script>
 
-<section class="card crafts" aria-labelledby="crafts-h">
-  <h2 id="crafts-h">What you can craft</h2>
+<div class="crafts" role="group" aria-labelledby="crafts-h">
+  <h3 id="crafts-h">Your high end crafts</h3>
   <p class="muted lede">
-    List the high value items you can make, such as flasks, crafted gear and engineering pieces, so guild mates can find
-    you on <a href="{base}/crafters">Find a Crafter</a>. Every signed-in member can see this list.
+    Add the high end items you can make, such as flasks, crafted gear and engineering pieces, so guild mates can find
+    you in <a href="{base}/crafters">Crafter Corner</a>. Every signed-in member can see this list.
   </p>
 
   {#if loadError}
@@ -218,11 +218,11 @@
       </ul>
     {/if}
   {/if}
-</section>
+</div>
 
 <style>
-  .crafts { display: grid; gap: 0.9rem; margin-block: 1rem; }
-  .crafts h2 { margin: 0; }
+  .crafts { display: grid; gap: 0.9rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .crafts h3 { margin: 0; }
   .lede { margin: 0; max-width: 62ch; }
   .search { display: grid; gap: 0.4rem; max-width: 40rem; }
   .search input { width: 100%; }

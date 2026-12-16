@@ -8,7 +8,7 @@
   import { describe, professionName } from '$lib/professions';
   import { previewCrafts } from '$lib/preview/crafts-fake';
 
-  // Find a crafter (docs/crafters.md): every signed-in member searches the items guild mates say they can craft on Me,
+  // Crafter Corner (docs/crafters.md): every signed-in member searches the items guild mates say they can craft on Me,
   // and sees who makes each one, the guild's crafters first. The API checks the member is signed in on every call.
   const backend = __PREVIEW__ ? previewCrafts : hubCrafts();
 
@@ -59,10 +59,10 @@
   const filtered = $derived(!!shownFor.query || !!shownFor.profession);
 </script>
 
-<svelte:head><title>Find a Crafter · toads</title></svelte:head>
+<svelte:head><title>Crafter Corner · toads</title></svelte:head>
 
 <div class="crafters-page">
-  <h1>Find a Crafter</h1>
+  <h1>Crafter Corner</h1>
   <p class="lede muted">
     Who in the guild can make the item you need. Search by the item’s name, or pick a profession to see everything its
     crafters list. Members list what they can craft on <a href="{base}/me#specs">Me</a>.
