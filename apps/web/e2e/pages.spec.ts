@@ -164,7 +164,7 @@ test('the hub shows the latest raid totals from the sheets', async ({ page }) =>
   const report = totals.getByRole('link', { name: /Warcraft Logs report/ });
   await expect(report).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(report).toHaveAttribute('target', '_blank');
-  await expect(report).toHaveAttribute('href', /^https:\/\/classic\.warcraftlogs\.com\/reports\/[A-Za-z0-9]{16}$/);
+  await expect(report).toHaveAttribute('href', /^https:\/\/forever\.warcraftlogs\.com\/reports\/[A-Za-z0-9]{16}$/);
   const rows = totals.getByRole('table', { name: 'Recent raids' }).locator('tbody tr');
   await expect(rows).toHaveCount(5);
 });

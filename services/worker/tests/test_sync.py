@@ -11,7 +11,9 @@ import requests
 from pydantic import SecretStr
 from pytest_bdd import given, parsers, scenario, then, when
 from toads_worker.jobs import sync
+from toads_worker.reports import parse_report_input
 from toads_worker.settings import Settings
+from toads_worker.wcl_keys import client_for
 
 FEATURES = Path(__file__).resolve().parents[3] / "tests" / "features"
 
@@ -371,3 +373,33 @@ def test_raid_service_is_the_analyzers_on_the_guild_key() -> None:
     from wcl_app import RaidService
 
     assert isinstance(sync.raid_service(_settings()), RaidService)
+
+
+@_ops_scenario(8)
+def test_ops_008() -> None:
+    pass
+
+
+FOREVER_API = "https://forever.warcraftlogs.com/api/v2/client"
+
+
+@given("the worker's settings name no Warcraft Logs site")
+def no_site(ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TOADS_WCL_API_URL", raising=False)
+    ctx["settings"] = _settings()
+
+
+@then("the guild key's client asks WoW Forever's Warcraft Logs site")
+def client_on_forever(ctx: dict[str, Any]) -> None:
+    assert ctx["settings"].wcl_api_url == FOREVER_API
+    assert client_for(ctx["settings"], None).api_url == FOREVER_API
+
+
+@then("a report link on WoW Forever's site is read as its report code")
+def forever_link(ctx: dict[str, Any]) -> None:
+    assert parse_report_input("https://forever.warcraftlogs.com/reports/aBcD1234eFgH5678#fight=2") == "aBcD1234eFgH5678"
+
+
+def test_another_site_can_still_be_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TOADS_WCL_API_URL", "https://fresh.warcraftlogs.com/api/v2/client")
+    assert _settings().wcl_api_url == "https://fresh.warcraftlogs.com/api/v2/client"

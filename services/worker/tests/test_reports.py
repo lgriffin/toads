@@ -13,6 +13,7 @@ CODE = "aBcD1234eFgH5678"
         CODE,
         f"https://fresh.warcraftlogs.com/reports/{CODE}",
         f"https://classic.warcraftlogs.com/reports/{CODE}#fight=3",
+        f"https://forever.warcraftlogs.com/reports/{CODE}",
         f"www.warcraftlogs.com/reports/{CODE}/",
     ],
 )

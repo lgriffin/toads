@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     # comparisons (the worker holds the same values as TOADS_WCL_CLIENT_ID/SECRET). Empty: the feature says so.
     wcl_client_id: str = ""
     wcl_client_secret: SecretStr = SecretStr("")
-    wcl_site_url: str = "https://fresh.warcraftlogs.com"
+    wcl_site_url: str = "https://forever.warcraftlogs.com"
     # Must be registered on the Warcraft Logs client. Empty: {public_base_url}/api/reference/login/callback.
     wcl_redirect_uri: str = ""
     # The guild bank (docs/bank.md): toadsbank-api's base URL and the service token it shares with the hub, which also

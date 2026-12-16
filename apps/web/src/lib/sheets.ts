@@ -113,9 +113,9 @@ export function gearLabel(h: Pick<RaidHeadline, 'gear_issues' | 'players_with_ge
 
 const REPORT_CODE = /^[A-Za-z0-9]{16}$/;
 
-/** The Warcraft Logs report link, only for a well-formed report code. */
+/** The Warcraft Logs report link on WoW Forever's site, where the guild raids, only for a well-formed report code. */
 export function reportUrl(code: string | null | undefined): string | null {
-  return code && REPORT_CODE.test(code) ? `https://classic.warcraftlogs.com/reports/${code}` : null;
+  return code && REPORT_CODE.test(code) ? `https://forever.warcraftlogs.com/reports/${code}` : null;
 }
 
 export type Tone = 'better' | 'worse' | 'same';
