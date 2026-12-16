@@ -252,6 +252,8 @@ The bank bot's token must differ from the hub service token: only the bank bot m
 | `TOADS_BANK_FALLBACK_CHANNEL_ID` | no | empty | Where the bot reports a manager it could not DM. Empty: the bank channel. |
 | `TOADS_TWITCH_CLIENT_ID` | no | empty | A Twitch application (https://dev.twitch.tv/console, no redirect) so Highlights shows a `/stream` only while it is live. Empty: a stream shows until ended or 12 hours pass. [docs/highlights.md](docs/highlights.md) |
 | `TOADS_TWITCH_CLIENT_SECRET` | no | empty | Its secret. Secret. |
+| `TOADS_RAID_HELPER_API_KEY` | no | empty | The Discord server's Raid-Helper API key (`/apikey` in Discord) so each night's officers can sign off its absences on a Raid-Helper event. Empty: the panel says Raid-Helper is not connected. Secret. [docs/absences.md](docs/absences.md) |
+| `TOADS_RAID_HELPER_API_BASE` | no | `https://raid-helper.xyz/api/v4` | Raid-Helper's API. |
 
 ### Worker and scheduler (`services/worker/.env`)
 

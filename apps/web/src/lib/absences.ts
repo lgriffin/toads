@@ -19,6 +19,8 @@ export interface Absence {
   note: string | null;
   /** The raid nights it covers from today on, as ISO dates. */
   nights: string[];
+  /** The officer who added it on the member's behalf; empty when the member added it. */
+  added_by_name?: string;
 }
 
 export interface TeamNight {
@@ -51,8 +53,41 @@ export const changeAbsence = (day: string, id: number, body: AbsenceIn, f: Fetch
   });
 export const cancelAbsence = (id: number, f: Fetch = fetch) =>
   call<void>(f, `/api/me/absences/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const reportAbsenceFor = (day: string, memberId: number, body: AbsenceIn, f: Fetch = fetch) =>
+  call<Absence>(f, `/api/days/${encodeURIComponent(day)}/members/${encodeURIComponent(memberId)}/absences`, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
 export const teamAbsences = (day: string, f: Fetch = fetch) =>
   call<TeamAbsences>(f, `/api/days/${encodeURIComponent(day)}/absences`);
+
+/** One member a Raid-Helper send signs off (docs/absences.md "Raid-Helper"). */
+export interface SignOff {
+  member_id: number;
+  member_name: string;
+  /** add: has not answered the event; signed_up: answered as `current_class`, left alone; already: Absence already. */
+  action: 'add' | 'signed_up' | 'already';
+  current_class: string;
+  outcome: 'planned' | 'sent' | 'unchanged' | 'failed';
+  /** Raid-Helper's reason when it failed. */
+  reason: string;
+}
+
+export interface SignOffPlan {
+  event_id: string;
+  title: string;
+  /** ISO date of the event in guild time. */
+  night: string;
+  sign_offs: SignOff[];
+}
+
+const raidHelperPath = (day: string, step = '') =>
+  `/api/days/${encodeURIComponent(day)}/absences/raid-helper${step ? `/${step}` : ''}`;
+export const raidHelperStatus = (day: string, f: Fetch = fetch) => call<{ configured: boolean }>(f, raidHelperPath(day));
+export const raidHelperPlan = (day: string, event: string, f: Fetch = fetch) =>
+  call<SignOffPlan>(f, raidHelperPath(day, 'plan'), { method: 'POST', body: JSON.stringify({ event }) });
+export const raidHelperSend = (day: string, event: string, f: Fetch = fetch) =>
+  call<SignOffPlan>(f, raidHelperPath(day, 'send'), { method: 'POST', body: JSON.stringify({ event }) });
 
 /** Where the calendar reads and writes: the hub, or the preview's sample data. */
 export interface AbsencesBackend {
@@ -61,6 +96,13 @@ export interface AbsencesBackend {
   change(day: string, id: number, body: AbsenceIn): Promise<Absence>;
   cancel(id: number): Promise<void>;
   team(day: string): Promise<TeamAbsences>;
+  /** An officer adds one for a member of the day's team. */
+  reportFor(day: string, memberId: number, body: AbsenceIn): Promise<Absence>;
+  /** Whether the hub holds Raid-Helper's API key. */
+  raidHelperConnected(day: string): Promise<boolean>;
+  /** Who sending to the event (its link or id) would sign off; changes nothing. */
+  raidHelperPlan(day: string, event: string): Promise<SignOffPlan>;
+  raidHelperSend(day: string, event: string): Promise<SignOffPlan>;
 }
 
 export const hubAbsences: AbsencesBackend = {
@@ -68,8 +110,20 @@ export const hubAbsences: AbsencesBackend = {
   report: (day, body) => reportAbsence(day, body),
   change: (day, id, body) => changeAbsence(day, id, body),
   cancel: (id) => cancelAbsence(id),
-  team: (day) => teamAbsences(day)
+  team: (day) => teamAbsences(day),
+  reportFor: (day, memberId, body) => reportAbsenceFor(day, memberId, body),
+  raidHelperConnected: async (day) => (await raidHelperStatus(day)).configured,
+  raidHelperPlan: (day, event) => raidHelperPlan(day, event),
+  raidHelperSend: (day, event) => raidHelperSend(day, event)
 };
+
+/** What a sign-off did or will do, in a line an officer reads. */
+export function signOffLine(s: SignOff): string {
+  if (s.outcome === 'failed') return `Not signed off: ${s.reason || 'Raid-Helper refused it'}`;
+  if (s.action === 'already') return 'Already Absence';
+  if (s.action === 'signed_up') return `Answered as ${s.current_class}; left as it is`;
+  return s.outcome === 'sent' ? 'Signed up as Absence' : 'Signs up as Absence';
+}
 
 export function absenceError(e: unknown): string {
   if (!(e instanceof ApiError)) return 'Something went wrong; try again.';

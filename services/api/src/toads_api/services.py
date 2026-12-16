@@ -14,6 +14,7 @@ from redis.asyncio import Redis
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from toads_api.absences.raid_helper import RaidHelperSync
 from toads_api.absences.service import AbsenceService
 from toads_api.absences.sql import SqlAbsenceRepository
 from toads_api.account.service import AccountService
@@ -59,6 +60,7 @@ from toads_api.officer_grants.service import NO_STANDING, OfficerGrantService
 from toads_api.officer_grants.sql import SqlOfficerGrantRepository
 from toads_api.professions.service import ProfessionService
 from toads_api.professions.sql import SqlProfessionRepository
+from toads_api.raid_helper_api import HttpRaidHelper, RaidHelperAPI
 from toads_api.raid_sheets.config import RaidSheetsConfig
 from toads_api.raid_sheets.dates import weekday_named
 from toads_api.raid_sheets.service import RaidSheetService
@@ -90,11 +92,15 @@ class Services:
     notifier: Notifier
     clock: Callable[[], float] = time.time
     http: httpx.AsyncClient | None = None
+    # Raid-Helper's API (docs/absences.md "Raid-Helper"). None: built from TOADS_RAID_HELPER_API_KEY when that is set.
+    raid_helper_api: RaidHelperAPI | None = None
     sessions: SessionStore = field(init=False)
     community: CommunityService = field(init=False)
     account: AccountService = field(init=False)
     awards: AwardService = field(init=False)
     absences: AbsenceService = field(init=False)
+    # Signs off a night's absences on its Raid-Helper event.
+    raid_helper: RaidHelperSync = field(init=False)
     sign_ins: SignInService = field(init=False)
     logs: LogService = field(init=False)
     role_badges: RoleBadgeService = field(init=False)
@@ -264,6 +270,22 @@ class Services:
             self.account.shown_names,
             weekdays,
             today=lambda: datetime.fromtimestamp(self.clock(), zone).date(),
+            on_team=lambda day: [e.member_id for e in self.comps.pool(day)],
+        )
+        raid_helper_key = self.settings.raid_helper_api_key
+        if self.raid_helper_api is None and raid_helper_key.get_secret_value():
+            if self.http is None:
+                self.http = httpx.AsyncClient(timeout=10.0)
+            self.raid_helper_api = HttpRaidHelper(self.http, raid_helper_key, self.settings.raid_helper_api_base)
+        self.raid_helper = RaidHelperSync(
+            self.absences,
+            self.raid_helper_api,
+            self.account.discord_ids,
+            weekdays,
+            {d.id: d.name for d in self.raid_days.raid_days},
+            guild_id=self.settings.discord_guild_id,
+            zone=zone,
+            now=lambda: datetime.fromtimestamp(self.clock(), UTC),
         )
         self.sign_ins = SignInService(
             SqlSignInRepository(self.db),

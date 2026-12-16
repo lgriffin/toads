@@ -31,6 +31,8 @@
   import OfficerBoard from '$lib/components/OfficerBoard.svelte';
   import PondHero from '$lib/components/PondHero.svelte';
   import TeamAbsences from '$lib/components/TeamAbsences.svelte';
+  import RaidHelperSignOff from '$lib/components/RaidHelperSignOff.svelte';
+  import AbsenceForRaider from '$lib/components/AbsenceForRaider.svelte';
 
   // One raid night's own officer section: tonight at a glance (who is away, the pinned Drive documents), its members' character claims, its team's absences, its task board, its loot priority and its interview panel. Only that
   // night's officers see it (global officers and super admins see every night); another night's officers get a
@@ -54,6 +56,8 @@
   const comps = __PREVIEW__ ? previewComps : hubComps();
   const links = __PREVIEW__ ? previewLinks : hubLinks();
   const loot = __PREVIEW__ ? previewLoot : hubLoot();
+  // Bumped when an officer adds an absence for a raider, so the list below reads it again.
+  let absencesVersion = $state(0);
 </script>
 
 <svelte:head><title>{runs ? `${name} officers` : 'Officers'} · toads</title></svelte:head>
@@ -88,7 +92,11 @@
         <h2 id="away-h">Every absence ahead</h2>
         <p>Everyone on {name} who has said they will miss a night after this one too, with their note.</p>
       </div>
-      <div class="card"><TeamAbsences backend={absences} {day} {name} heading={false} /></div>
+      <div class="card"><TeamAbsences backend={absences} {day} {name} heading={false} version={absencesVersion} /></div>
+      <div class="card">
+        <AbsenceForRaider backend={absences} {comps} {day} {name} onadded={() => absencesVersion++} />
+      </div>
+      <div class="card"><RaidHelperSignOff backend={absences} {day} {name} /></div>
     </section>
 
     <div class="band"><OfficerBoard backend={board} {day} dayName={name} /></div>

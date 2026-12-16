@@ -28,3 +28,5 @@ class MemberAbsence(Base):
     # Why, in the member's words; only that raid day's officers see it.
     note: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # The officer who added it on the member's behalf; None when the member added it themselves.
+    added_by: Mapped[int | None] = mapped_column(ForeignKey("members.id", ondelete="SET NULL"))

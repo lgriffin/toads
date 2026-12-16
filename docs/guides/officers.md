@@ -64,6 +64,14 @@ Members add the nights they will miss on Me, each with a note only you see. **Of
 upcoming absences a few weeks ahead. The same list is in your night's section, and the Tonight band shows the next
 raid's.
 
+If a raider tells you in Discord instead, add it for them under **Add an absence for a raider** in your night's
+section: pick them, the dates and a note. They see it on Me as added by you and can change or cancel it.
+
+To sign those raiders off on Raid-Helper, paste the night's Raid-Helper event link into **Sign off on Raid-Helper** in
+your night's section, press **Check** to see who will be signed up as Absence, then press **Sign off**. Only raiders who
+have not answered the event are signed off; anyone who signed up keeps their own answer. Notes stay on the hub, and
+sending again is safe.
+
 ## Sign-ins
 
 **Officers > Sign-ins** shows who signed in to the hub on a day you pick, and when each member of your night last

@@ -63,7 +63,10 @@
             {#if n.absent.length}
               <ul class="who">
                 {#each n.absent as a (a.id)}
-                  <li><strong>{a.member_name || 'A member'}</strong>{#if a.note}<span class="note">{a.note}</span>{/if}</li>
+                  <li>
+                    <strong>{a.member_name || 'A member'}</strong>{#if a.note}<span class="note">{a.note}</span>{/if}
+                    {#if a.added_by_name}<span class="note">Added by {a.added_by_name}</span>{/if}
+                  </li>
                 {/each}
               </ul>
             {:else}
@@ -77,7 +80,10 @@
       <h4>Further ahead</h4>
       <ul class="later">
         {#each later as a (a.id)}
-          <li><strong>{a.member_name || 'A member'}</strong> {rangeLabel(a)}{#if a.note}<span class="note">{a.note}</span>{/if}</li>
+          <li>
+            <strong>{a.member_name || 'A member'}</strong> {rangeLabel(a)}{#if a.note}<span class="note">{a.note}</span>{/if}
+            {#if a.added_by_name}<span class="note">Added by {a.added_by_name}</span>{/if}
+          </li>
         {/each}
       </ul>
     {/if}

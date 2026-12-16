@@ -263,6 +263,7 @@
               <strong>{dayName(a.raid_day, raidDays.names)}</strong> · {rangeLabel(a)}
               <span class="muted">({a.nights.length} {a.nights.length === 1 ? 'raid night' : 'raid nights'})</span>
               {#if a.note}<span class="note">{a.note}</span>{/if}
+              {#if a.added_by_name}<span class="note">Added for you by {a.added_by_name}</span>{/if}
             </div>
             <div class="row-actions">
               {#if deleting === a.id}
