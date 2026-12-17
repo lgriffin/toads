@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -2746,9 +2746,9 @@ requires-dist = [
     { name = "redis", specifier = ">=5" },
     { name = "rq", specifier = ">=1.16" },
     { name = "structlog", specifier = ">=24" },
-    { name = "wcl-app", git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-app&tag=v4.5.0" },
-    { name = "wcl-core", git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-core&tag=v4.5.0" },
-    { name = "wcl-store", extras = ["postgres"], git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-store&tag=v4.5.0" },
+    { name = "wcl-app", git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-app&tag=v4.6.0" },
+    { name = "wcl-core", git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-core&tag=v4.6.0" },
+    { name = "wcl-store", extras = ["postgres"], git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-store&tag=v4.6.0" },
 ]
 
 [[package]]
@@ -2998,8 +2998,8 @@ wheels = [
 
 [[package]]
 name = "wcl-app"
-version = "4.5.0"
-source = { git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-app&tag=v4.5.0#e2b035ed0d1c397d4d5d42045324da9714a0d2af" }
+version = "4.6.0"
+source = { git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-app&tag=v4.6.0#8850fea4f473ecfbcec09cc6f2a129fedf107a9c" }
 dependencies = [
     { name = "requests" },
     { name = "wcl-core" },
@@ -3008,8 +3008,8 @@ dependencies = [
 
 [[package]]
 name = "wcl-core"
-version = "4.5.0"
-source = { git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-core&tag=v4.5.0#e2b035ed0d1c397d4d5d42045324da9714a0d2af" }
+version = "4.6.0"
+source = { git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-core&tag=v4.6.0#8850fea4f473ecfbcec09cc6f2a129fedf107a9c" }
 dependencies = [
     { name = "pydantic" },
     { name = "requests" },
@@ -3017,8 +3017,8 @@ dependencies = [
 
 [[package]]
 name = "wcl-store"
-version = "4.5.0"
-source = { git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-store&tag=v4.5.0#e2b035ed0d1c397d4d5d42045324da9714a0d2af" }
+version = "4.6.0"
+source = { git = "https://github.com/lgriffin/warcraftlogs_project?subdirectory=packages%2Fwcl-store&tag=v4.6.0#8850fea4f473ecfbcec09cc6f2a129fedf107a9c" }
 dependencies = [
     { name = "wcl-core" },
 ]
