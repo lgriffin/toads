@@ -88,6 +88,7 @@ def test_member_key_is_used_and_marked_working(db: sessionmaker[Session]) -> Non
     cid = _save(db, cipher)
     client = client_for(_settings(), 1, keys=MemberKeys(db, cipher), tokens=Tokens)  # type: ignore[arg-type]
     assert client.token_manager.client_id == cid
+    assert client.token_manager.TOKEN_URL == "https://forever.warcraftlogs.com/oauth/token"  # noqa: S105 - a URL, not a secret
     assert client.MIN_REQUEST_INTERVAL == 0.5 and client.MAX_RETRIES == 5 and client.cache_enabled is False
     assert _status(db, cipher) is WclCredentialStatus.WORKING
 

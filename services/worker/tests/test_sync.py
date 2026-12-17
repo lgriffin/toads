@@ -395,6 +395,12 @@ def client_on_forever(ctx: dict[str, Any]) -> None:
     assert client_for(ctx["settings"], None).api_url == FOREVER_API
 
 
+@then("the guild key's token comes from WoW Forever's Warcraft Logs site")
+def token_on_forever(ctx: dict[str, Any]) -> None:
+    # A www.warcraftlogs.com token is refused (401) by Forever's API.
+    assert client_for(ctx["settings"], None).token_manager.TOKEN_URL == "https://forever.warcraftlogs.com/oauth/token"  # noqa: S105 - a URL, not a secret
+
+
 @then("a report link on WoW Forever's site is read as its report code")
 def forever_link(ctx: dict[str, Any]) -> None:
     assert parse_report_input("https://forever.warcraftlogs.com/reports/aBcD1234eFgH5678#fight=2") == "aBcD1234eFgH5678"
@@ -402,4 +408,6 @@ def forever_link(ctx: dict[str, Any]) -> None:
 
 def test_another_site_can_still_be_named(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TOADS_WCL_API_URL", "https://fresh.warcraftlogs.com/api/v2/client")
-    assert _settings().wcl_api_url == "https://fresh.warcraftlogs.com/api/v2/client"
+    settings = _settings()
+    assert settings.wcl_api_url == "https://fresh.warcraftlogs.com/api/v2/client"
+    assert client_for(settings, None).token_manager.TOKEN_URL == "https://fresh.warcraftlogs.com/oauth/token"  # noqa: S105 - a URL, not a secret

@@ -52,7 +52,8 @@ Feature: DEV OPS
     And the sync skips a guild report from 1 December on Warcraft Logs
 
   @ears_ubiquitous @maintainer @phase_2_1
-  Scenario: REQ-DEV-OPS-008 The worker shall read the guild's reports from WoW Forever's Warcraft Logs site unless TOADS_WCL_API_URL names another, and shall accept report links from Forever's site
+  Scenario: REQ-DEV-OPS-008 The worker shall read the guild's reports from WoW Forever's Warcraft Logs site unless TOADS_WCL_API_URL names another, shall fetch its tokens from that same site, and shall accept report links from Forever's site
     Given the worker's settings name no Warcraft Logs site
     Then the guild key's client asks WoW Forever's Warcraft Logs site
+    And the guild key's token comes from WoW Forever's Warcraft Logs site
     And a report link on WoW Forever's site is read as its report code

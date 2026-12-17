@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from wcl_core.auth import TokenManager
 from wcl_core.client import WarcraftLogsClient
 from wcl_core.common.errors import AuthenticationError
+from wcl_core.user_auth import token_url_for
 
 from toads_worker.settings import Settings
 
@@ -100,6 +101,14 @@ def _client(settings: Settings, tokens: TokenManager) -> WarcraftLogsClient:
 TokenFactory = Callable[[str, SecretStr], TokenManager]
 
 
+def _site_tokens(settings: Settings, tokens: TokenFactory, client_id: str, secret: SecretStr) -> TokenManager:
+    """A token manager that asks the API's own Warcraft Logs site for its token: a token from www.warcraftlogs.com is
+    refused (401) by forever.warcraftlogs.com, while every site accepts its own."""
+    manager = tokens(client_id, secret)
+    manager.TOKEN_URL = token_url_for(settings.wcl_api_url)
+    return manager
+
+
 def client_for(
     settings: Settings,
     member_id: int | None = None,
@@ -113,10 +122,10 @@ def client_for(
     one token request and never a failed job.
     """
     if member_id is None:
-        return _client(settings, tokens(settings.wcl_client_id, settings.wcl_client_secret))
+        return _client(settings, _site_tokens(settings, tokens, settings.wcl_client_id, settings.wcl_client_secret))
     keys = keys or member_keys(settings)
     key = key_for(settings, member_id, keys)
-    manager = tokens(key.client_id, key.client_secret)
+    manager = _site_tokens(settings, tokens, key.client_id, key.client_secret)
     if key.member_id is None:
         return _client(settings, manager)
     try:
@@ -126,6 +135,6 @@ def client_for(
         if refused:
             keys.mark(member_id, key.revision, WclCredentialStatus.REJECTED)
         log.warning("wcl_key.fallback_to_guild", member_id=member_id, refused=refused)
-        return _client(settings, tokens(settings.wcl_client_id, settings.wcl_client_secret))
+        return _client(settings, _site_tokens(settings, tokens, settings.wcl_client_id, settings.wcl_client_secret))
     keys.mark(member_id, key.revision, WclCredentialStatus.WORKING)
     return _client(settings, manager)
